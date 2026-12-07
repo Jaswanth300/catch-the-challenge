@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Catch The Challenge — 3D Cognitive Stages</title>
+<title>Catch The Challenge — 3D Cognitive Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-canvas: #f3f6fc;
@@ -34,7 +37,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: var(--bg-canvas);
     color: var(--ink);
     min-height: 100vh;
@@ -546,6 +549,7 @@
 </head>
 <body>
 <div class="ambient-bg"></div>
+<canvas id="bgMesh" style="position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0.55;"></canvas>
 
 <header class="topbar">
   <div class="brand" onclick="showHome()">
@@ -574,14 +578,25 @@
         <span id="accessBadge" class="stage-num tag-WM" style="display:inline-block; margin-bottom:10px;">
           TRIAL ACCESS · 3 FREE STAGES
         </span>
-        <h1>14 Interactive 3D Brain &amp; MNC Interview Stages</h1>
-        <p id="heroSubtitle">Try our 3 free starter stages immediately—no sign-up needed. Sign in or continue with Google to unlock all 14 stages.</p>
+        <h1>18 Interactive 3D Cognitive Stages</h1>
+        <p id="heroSubtitle">Try our 3 free starter stages immediately—no sign-up needed. Sign in or continue with Google to unlock all 18 stages.</p>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         <button class="btn btn-primary" style="padding:15px 28px; font-size:16px;" onclick="startBattery()">
           Start Trial / Battery →
         </button>
       </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:20px;">
+      <div class="mode-switch" id="filterBar">
+        <button class="mode-btn active" onclick="setFilter('ALL', this)">All (18)</button>
+        <button class="mode-btn" onclick="setFilter('WM', this)">Memory &amp; Pattern</button>
+        <button class="mode-btn" onclick="setFilter('EF', this)">Logic &amp; Focus</button>
+        <button class="mode-btn" onclick="setFilter('VR', this)">Speed &amp; Verbal</button>
+      </div>
+      <input id="stageSearch" class="input" style="max-width:280px; background:rgba(255,255,255,0.85); backdrop-filter:blur(16px);"
+        type="text" placeholder="Search stages..." oninput="renderStageGrid()" />
     </div>
 
     <div id="stagesMount" class="stages-grid"></div>
@@ -763,20 +778,24 @@
 
 <script>
   const STAGE_META = {
-    SPATIAL_MATRIX: { num: 'STAGE 01', icon: '🧊', bg: 'linear-gradient(135deg,#06b6d4,#2563eb)', tag: 'Remember glowing 3D cubes.' },
-    OSPAN:          { num: 'STAGE 02', icon: '⚡', bg: 'linear-gradient(135deg,#3b82f6,#4f46e5)', tag: 'Solve quick math & recall letters.' },
-    DUAL_NBACK:     { num: 'STAGE 03', icon: '🔊', bg: 'linear-gradient(135deg,#0ea5e9,#6366f1)', tag: 'Match 3D position + audio cues.' },
-    STROOP:         { num: 'STAGE 04', icon: '🎨', bg: 'linear-gradient(135deg,#8b5cf6,#ec4899)', tag: 'Pick the ink color, ignore the word.' },
-    TASK_SWITCH:    { num: 'STAGE 05', icon: '🔄', bg: 'linear-gradient(135deg,#7c3aed,#6366f1)', tag: 'Switch rules fast on cue.' },
-    FLANKER_GNG:    { num: 'STAGE 06', icon: '🎯', bg: 'linear-gradient(135deg,#a855f7,#db2777)', tag: 'Follow center arrow, ignore noise.' },
-    ANAGRAM:        { num: 'STAGE 07', icon: '🔤', bg: 'linear-gradient(135deg,#10b981,#0d9488)', tag: 'Unscramble 3D letter tiles fast.' },
-    DELAYED_RECALL: { num: 'STAGE 08', icon: '🧠', bg: 'linear-gradient(135deg,#059669,#0284c7)', tag: 'Recall words after a short delay.' },
-    DEDUCTIVE_GRID: { num: 'STAGE 09 · MNC', icon: '🧩', bg: 'linear-gradient(135deg,#2563eb,#7c3aed)', tag: 'Accenture/Capgemini 4×4 symbol logic.' },
-    PATH_PLANNER:   { num: 'STAGE 10 · MNC', icon: '🧭', bg: 'linear-gradient(135deg,#0891b2,#059669)', tag: 'McKinsey/Capgemini shortest path.' },
-    PATTERN_MATRIX: { num: 'STAGE 11 · MNC', icon: '🔷', bg: 'linear-gradient(135deg,#4f46e5,#06b6d4)', tag: 'SHL/Google/GS 3×3 Raven matrix.' },
-    NUMBER_SERIES:  { num: 'STAGE 12 · MNC', icon: '📈', bg: 'linear-gradient(135deg,#0284c7,#6366f1)', tag: 'Amazon/GS quant sequence induction.' },
-    BALLOON_RISK:   { num: 'STAGE 13 · MNC', icon: '🎈', bg: 'linear-gradient(135deg,#db2777,#f59e0b)', tag: 'BCG/PwC Pymetrics risk calibration.' },
-    SYMBOL_CODING:  { num: 'STAGE 14 · MNC', icon: '⏱️', bg: 'linear-gradient(135deg,#059669,#10b981)', tag: 'Deloitte/Pymetrics speed cipher.' }
+    SPATIAL_MATRIX:  { num: 'STAGE 01', icon: '🧊', bg: 'linear-gradient(135deg,#06b6d4,#2563eb)', tag: 'Remember glowing 3D cubes.' },
+    OSPAN:           { num: 'STAGE 02', icon: '⚡', bg: 'linear-gradient(135deg,#3b82f6,#4f46e5)', tag: 'Solve quick math & recall letters.' },
+    DUAL_NBACK:      { num: 'STAGE 03', icon: '🔊', bg: 'linear-gradient(135deg,#0ea5e9,#6366f1)', tag: 'Match 3D position + audio cues.' },
+    STROOP:          { num: 'STAGE 04', icon: '🎨', bg: 'linear-gradient(135deg,#8b5cf6,#ec4899)', tag: 'Pick the ink color, ignore the word.' },
+    TASK_SWITCH:     { num: 'STAGE 05', icon: '🔄', bg: 'linear-gradient(135deg,#7c3aed,#6366f1)', tag: 'Switch rules fast on cue.' },
+    FLANKER_GNG:     { num: 'STAGE 06', icon: '🎯', bg: 'linear-gradient(135deg,#a855f7,#db2777)', tag: 'Follow center arrow, ignore noise.' },
+    ANAGRAM:         { num: 'STAGE 07', icon: '🔤', bg: 'linear-gradient(135deg,#10b981,#0d9488)', tag: 'Unscramble 3D letter tiles fast.' },
+    DELAYED_RECALL:  { num: 'STAGE 08', icon: '🧠', bg: 'linear-gradient(135deg,#059669,#0284c7)', tag: 'Recall words after a short delay.' },
+    DEDUCTIVE_GRID:  { num: 'STAGE 09', icon: '🧩', bg: 'linear-gradient(135deg,#2563eb,#7c3aed)', tag: '4×4 Latin-square symbol deduction.' },
+    PATH_PLANNER:    { num: 'STAGE 10', icon: '🧭', bg: 'linear-gradient(135deg,#0891b2,#059669)', tag: 'Shortest path around obstacles.' },
+    PATTERN_MATRIX:  { num: 'STAGE 11', icon: '🔷', bg: 'linear-gradient(135deg,#4f46e5,#06b6d4)', tag: 'Complete the 3×3 visual matrix.' },
+    NUMBER_SERIES:   { num: 'STAGE 12', icon: '📈', bg: 'linear-gradient(135deg,#0284c7,#6366f1)', tag: 'Deduce the next number fast.' },
+    BALLOON_RISK:    { num: 'STAGE 13', icon: '🎈', bg: 'linear-gradient(135deg,#db2777,#f59e0b)', tag: 'Balance reward vs. burst risk.' },
+    SYMBOL_CODING:   { num: 'STAGE 14', icon: '⏱️', bg: 'linear-gradient(135deg,#059669,#10b981)', tag: 'Rapid digit-symbol cipher match.' },
+    CORSI_SPAN:      { num: 'STAGE 15', icon: '💠', bg: 'linear-gradient(135deg,#0ea5e9,#2563eb)', tag: 'Visuospatial block sequence.' },
+    MENTAL_ROTATION: { num: 'STAGE 16', icon: '📐', bg: 'linear-gradient(135deg,#6366f1,#8b5cf6)', tag: 'Compare rotated vs. mirrored shapes.' },
+    SCHULTE_TABLE:   { num: 'STAGE 17', icon: '👁️', bg: 'linear-gradient(135deg,#7c3aed,#ec4899)', tag: 'Peripheral visual number scan.' },
+    VERBAL_ANALOGY:  { num: 'STAGE 18', icon: '💬', bg: 'linear-gradient(135deg,#10b981,#0284c7)', tag: 'Complete semantic analogies.' }
   };
 
   let authToken = localStorage.getItem('ctc_token') || '';
@@ -917,17 +936,37 @@
       sub.textContent = 'Full Admin access enabled. Play any 3D stage or manage database, users, and trial access in the Admin Console.';
     } else if (!isGuest) {
       badge.textContent = `FULL ACCESS · ${currentUser.toUpperCase()} · ALL ${catalogCache.length} STAGES`;
-      sub.textContent = `All ${catalogCache.length} 3D cognitive & MNC interview stages are unlocked. Pick any stage or play all in sequence.`;
+      sub.textContent = `All ${catalogCache.length} 3D cognitive stages are unlocked. Pick any stage or play all in sequence.`;
     } else {
       badge.textContent = `TRIAL MODE · ${unlockedCount}/${catalogCache.length} FREE STAGES`;
       sub.textContent = `Try ${unlockedCount} starter 3D stages right now—no sign-up needed. Sign in or continue with Google to unlock all ${catalogCache.length}.`;
     }
 
+    renderStageGrid();
+
+    try {
+      if (!localStorage.getItem('ctc_guide_seen')) openGuide();
+    } catch (_) { openGuide(); }
+  }
+
+  let activeDomainFilter = 'ALL';
+  function setFilter(dom, btnEl) {
+    activeDomainFilter = dom;
+    document.querySelectorAll('#filterBar .mode-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderStageGrid();
+  }
+
+  function renderStageGrid() {
     const mount = document.getElementById('stagesMount');
     mount.innerHTML = '';
+    const q = (document.getElementById('stageSearch')?.value || '').trim().toLowerCase();
 
     catalogCache.forEach((p, idx) => {
-      const m = STAGE_META[p.id] || { num: `STAGE 0${idx + 1}`, icon: '◆', bg: 'linear-gradient(135deg,#2563eb,#06b6d4)', tag: p.instructions };
+      if (activeDomainFilter !== 'ALL' && p.domain !== activeDomainFilter) return;
+      const m = STAGE_META[p.id] || { num: `STAGE ${idx + 1}`, icon: '◆', bg: 'linear-gradient(135deg,#2563eb,#06b6d4)', tag: p.instructions };
+      if (q && !p.label.toLowerCase().includes(q) && !m.tag.toLowerCase().includes(q) && !m.num.toLowerCase().includes(q)) return;
+
       const card = document.createElement('div');
       card.className = 'stage-card-3d' + (p.unlocked ? '' : ' locked');
       card.innerHTML = `
@@ -948,7 +987,7 @@
         const r = card.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5;
         const y = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateY(-5px)`;
+        card.style.transform = `rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateY(-6px)`;
       });
       card.addEventListener('mouseleave', () => { card.style.transform = ''; });
       card.addEventListener('click', () => {
@@ -957,10 +996,6 @@
       });
       mount.appendChild(card);
     });
-
-    try {
-      if (!localStorage.getItem('ctc_guide_seen')) openGuide();
-    } catch (_) { openGuide(); }
   }
 
   async function openAdminConsole() {
@@ -1343,6 +1378,37 @@
       btns[0].click();
     }
   });
+
+  // Subtle floating 3D particle mesh on canvas
+  (function initMesh() {
+    const c = document.getElementById('bgMesh');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    let w = c.width = window.innerWidth, h = c.height = window.innerHeight;
+    window.addEventListener('resize', () => { w = c.width = window.innerWidth; h = c.height = window.innerHeight; });
+    const pts = Array.from({ length: 28 }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35
+    }));
+    function step() {
+      ctx.clearRect(0, 0, w, h);
+      pts.forEach((p, i) => {
+        p.x = (p.x + p.vx + w) % w; p.y = (p.y + p.vy + h) % h;
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.25)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        for (let j = i + 1; j < pts.length; j++) {
+          const d = Math.hypot(p.x - pts[j].x, p.y - pts[j].y);
+          if (d < 150) {
+            ctx.strokeStyle = `rgba(37, 99, 235, ${(1 - d / 150) * 0.14})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke();
+          }
+        }
+      });
+      requestAnimationFrame(step);
+    }
+    step();
+  })();
 
   loadCatalog();
 </script>

@@ -13,12 +13,16 @@ public enum ParadigmId {
     FLANKER_GNG(Domain.EF, "Eriksen Flanker & Go/No-Go", "Naga Jaswanth B (192424300)"),
     ANAGRAM(Domain.VR, "Timed Anagram Lexical Fluency", "B Yeswanth Obul Reddy (192425205)"),
     DELAYED_RECALL(Domain.VR, "Delayed Cued Verbal Recall", "B Yeswanth Obul Reddy (192425205)"),
-    DEDUCTIVE_GRID(Domain.EF, "Deductive 4x4 Symbol Grid (Accenture/Capgemini)", "Team 5 MNC Suite"),
-    PATH_PLANNER(Domain.EF, "Shortest Path Obstacle Grid (McKinsey/Capgemini)", "Team 5 MNC Suite"),
-    PATTERN_MATRIX(Domain.WM, "Raven's 3x3 Pattern Matrix (SHL/Google/GS)", "Team 5 MNC Suite"),
-    NUMBER_SERIES(Domain.WM, "Quant Number Series Induction (Amazon/GS)", "Team 5 MNC Suite"),
-    BALLOON_RISK(Domain.EF, "Balloon Risk Calibration (BCG/PwC Pymetrics)", "Team 5 MNC Suite"),
-    SYMBOL_CODING(Domain.VR, "Digit-Symbol Speed Coding (Deloitte/Pymetrics)", "Team 5 MNC Suite");
+    DEDUCTIVE_GRID(Domain.EF, "Deductive 4x4 Symbol Grid", "Cognitive Suite"),
+    PATH_PLANNER(Domain.EF, "Shortest Path Obstacle Grid", "Cognitive Suite"),
+    PATTERN_MATRIX(Domain.WM, "Progressive 3x3 Pattern Matrix", "Cognitive Suite"),
+    NUMBER_SERIES(Domain.WM, "Quantitative Number Series", "Cognitive Suite"),
+    BALLOON_RISK(Domain.EF, "Expected-Value Risk Calibration", "Cognitive Suite"),
+    SYMBOL_CODING(Domain.VR, "Digit-Symbol Speed Coding", "Cognitive Suite"),
+    CORSI_SPAN(Domain.WM, "Corsi Visuospatial Sequence", "Cognitive Suite"),
+    MENTAL_ROTATION(Domain.WM, "3D Mental Rotation", "Cognitive Suite"),
+    SCHULTE_TABLE(Domain.EF, "Schulte Visual Search Grid", "Cognitive Suite"),
+    VERBAL_ANALOGY(Domain.VR, "Semantic Verbal Analogy", "Cognitive Suite");
 
     private final Domain domain;
     private final String label;

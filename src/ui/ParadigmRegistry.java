@@ -38,6 +38,10 @@ public final class ParadigmRegistry {
             case NUMBER_SERIES -> new NumberSeriesParadigm(scale, rng);
             case BALLOON_RISK -> new BalloonRiskParadigm(scale, rng);
             case SYMBOL_CODING -> new SymbolCodingParadigm(scale, rng);
+            case CORSI_SPAN -> new CorsiSpanParadigm(scale, rng);
+            case MENTAL_ROTATION -> new MentalRotationParadigm(scale, rng);
+            case SCHULTE_TABLE -> new SchulteGridParadigm(scale, rng);
+            case VERBAL_ANALOGY -> new VerbalAnalogyParadigm(scale, rng);
         };
     }
 }
