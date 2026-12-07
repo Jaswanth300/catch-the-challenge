@@ -210,24 +210,45 @@
   }
 
   .stage-card-3d {
-    background: var(--surface);
-    backdrop-filter: blur(18px);
-    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
     border-radius: var(--radius);
     padding: 24px;
-    box-shadow: 0 10px 0 rgba(203, 213, 225, 0.55), var(--shadow-sm);
+    box-shadow: 0 10px 0 rgba(203, 213, 225, 0.45), var(--shadow-sm);
     cursor: pointer;
     transform-style: preserve-3d;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 16px;
     position: relative;
+    overflow: hidden;
+  }
+  .stage-card-3d::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
+    transform: translateX(-120%);
+    transition: transform 0.65s ease;
+    pointer-events: none;
+  }
+  .stage-card-3d:hover::before {
+    transform: translateX(120%);
+  }
+  .stages-grid:hover .stage-card-3d:not(:hover) {
+    filter: blur(1.2px);
+    opacity: 0.78;
+    transform: scale(0.985);
   }
   .stage-card-3d:hover {
-    border-color: rgba(37, 99, 235, 0.40);
-    box-shadow: 0 14px 0 rgba(147, 197, 253, 0.65), var(--shadow-3d);
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(37, 99, 235, 0.48);
+    box-shadow: 0 18px 0 rgba(147, 197, 253, 0.55), 0 30px 60px rgba(37, 99, 235, 0.18);
+    z-index: 5;
   }
   .stage-card-3d.locked {
     background: rgba(248, 250, 252, 0.78);
@@ -412,8 +433,9 @@
     border: 3px solid #dc2626;
     box-shadow: 0 12px 0 #fecaca, 0 24px 48px rgba(220, 38, 38, 0.22);
   }
-  .stimulus-hero { font-size: 64px; font-weight: 900; letter-spacing: 0.03em; line-height: 1.15; user-select: none; }
-  .stimulus-medium { font-size: 32px; font-weight: 800; line-height: 1.35; color: var(--ink); }
+  .stimulus-hero { font-size: 60px; font-weight: 900; letter-spacing: 0.03em; line-height: 1.15; user-select: none; white-space: pre-line; }
+  .stimulus-medium { font-size: 30px; font-weight: 800; line-height: 1.35; color: var(--ink); white-space: pre-line; }
+  .stimulus-matrix { font-size: 38px; font-weight: 800; line-height: 1.45; letter-spacing: 0.08em; color: var(--ink); white-space: pre-line; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
   .tile-rack { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 10px 0 18px; }
   .letter-tile {
@@ -552,8 +574,8 @@
         <span id="accessBadge" class="stage-num tag-WM" style="display:inline-block; margin-bottom:10px;">
           TRIAL ACCESS · 3 FREE STAGES
         </span>
-        <h1>8 Interactive 3D Brain Stages</h1>
-        <p id="heroSubtitle">Try our 3 free starter stages immediately—no sign-up needed. Sign in or create a free account to unlock all 8 stages.</p>
+        <h1>14 Interactive 3D Brain &amp; MNC Interview Stages</h1>
+        <p id="heroSubtitle">Try our 3 free starter stages immediately—no sign-up needed. Sign in or continue with Google to unlock all 14 stages.</p>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
         <button class="btn btn-primary" style="padding:15px 28px; font-size:16px;" onclick="startBattery()">
@@ -748,7 +770,13 @@
     TASK_SWITCH:    { num: 'STAGE 05', icon: '🔄', bg: 'linear-gradient(135deg,#7c3aed,#6366f1)', tag: 'Switch rules fast on cue.' },
     FLANKER_GNG:    { num: 'STAGE 06', icon: '🎯', bg: 'linear-gradient(135deg,#a855f7,#db2777)', tag: 'Follow center arrow, ignore noise.' },
     ANAGRAM:        { num: 'STAGE 07', icon: '🔤', bg: 'linear-gradient(135deg,#10b981,#0d9488)', tag: 'Unscramble 3D letter tiles fast.' },
-    DELAYED_RECALL: { num: 'STAGE 08', icon: '🧠', bg: 'linear-gradient(135deg,#059669,#0284c7)', tag: 'Recall words after a short delay.' }
+    DELAYED_RECALL: { num: 'STAGE 08', icon: '🧠', bg: 'linear-gradient(135deg,#059669,#0284c7)', tag: 'Recall words after a short delay.' },
+    DEDUCTIVE_GRID: { num: 'STAGE 09 · MNC', icon: '🧩', bg: 'linear-gradient(135deg,#2563eb,#7c3aed)', tag: 'Accenture/Capgemini 4×4 symbol logic.' },
+    PATH_PLANNER:   { num: 'STAGE 10 · MNC', icon: '🧭', bg: 'linear-gradient(135deg,#0891b2,#059669)', tag: 'McKinsey/Capgemini shortest path.' },
+    PATTERN_MATRIX: { num: 'STAGE 11 · MNC', icon: '🔷', bg: 'linear-gradient(135deg,#4f46e5,#06b6d4)', tag: 'SHL/Google/GS 3×3 Raven matrix.' },
+    NUMBER_SERIES:  { num: 'STAGE 12 · MNC', icon: '📈', bg: 'linear-gradient(135deg,#0284c7,#6366f1)', tag: 'Amazon/GS quant sequence induction.' },
+    BALLOON_RISK:   { num: 'STAGE 13 · MNC', icon: '🎈', bg: 'linear-gradient(135deg,#db2777,#f59e0b)', tag: 'BCG/PwC Pymetrics risk calibration.' },
+    SYMBOL_CODING:  { num: 'STAGE 14 · MNC', icon: '⏱️', bg: 'linear-gradient(135deg,#059669,#10b981)', tag: 'Deloitte/Pymetrics speed cipher.' }
   };
 
   let authToken = localStorage.getItem('ctc_token') || '';
@@ -885,14 +913,14 @@
     const badge = document.getElementById('accessBadge');
     const sub = document.getElementById('heroSubtitle');
     if (isAdmin) {
-      badge.textContent = `ADMIN ACCESS · ALL ${unlockedCount}/8 STAGES + DATABASE CONSOLE`;
+      badge.textContent = `ADMIN ACCESS · ALL ${unlockedCount}/${catalogCache.length} STAGES + DATABASE CONSOLE`;
       sub.textContent = 'Full Admin access enabled. Play any 3D stage or manage database, users, and trial access in the Admin Console.';
     } else if (!isGuest) {
-      badge.textContent = `FULL ACCESS · ${currentUser.toUpperCase()} · ALL 8 STAGES`;
-      sub.textContent = 'All 8 3D cognitive stages are unlocked. Pick any stage or play all 8 in sequence.';
+      badge.textContent = `FULL ACCESS · ${currentUser.toUpperCase()} · ALL ${catalogCache.length} STAGES`;
+      sub.textContent = `All ${catalogCache.length} 3D cognitive & MNC interview stages are unlocked. Pick any stage or play all in sequence.`;
     } else {
-      badge.textContent = `TRIAL MODE · ${unlockedCount}/8 FREE STAGES`;
-      sub.textContent = `Try ${unlockedCount} starter 3D stages right now—no sign-up needed. Sign in or create a free account to unlock all 8.`;
+      badge.textContent = `TRIAL MODE · ${unlockedCount}/${catalogCache.length} FREE STAGES`;
+      sub.textContent = `Try ${unlockedCount} starter 3D stages right now—no sign-up needed. Sign in or continue with Google to unlock all ${catalogCache.length}.`;
     }
 
     const mount = document.getElementById('stagesMount');
@@ -1176,7 +1204,11 @@
       const mono = document.createElement('div');
       mono.className = 'monolith-3d' + (trial.redSignal ? ' red-signal' : '');
       const stim = document.createElement('div');
-      stim.className = trial.stimulus.length > 26 ? 'stimulus-medium' : 'stimulus-hero';
+      if (trial.stimulus.includes('\n')) {
+        stim.className = 'stimulus-matrix';
+      } else {
+        stim.className = trial.stimulus.length > 26 ? 'stimulus-medium' : 'stimulus-hero';
+      }
       stim.style.color = adjustDaylightInk(trial.inkHex);
       stim.textContent = trial.stimulus;
       mono.appendChild(stim);

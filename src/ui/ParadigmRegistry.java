@@ -5,6 +5,7 @@ import core.ParadigmId;
 import executivefunction.FlankerGoNoGoParadigm;
 import executivefunction.StroopParadigm;
 import executivefunction.TaskSwitchParadigm;
+import mnc.*;
 import verbalrecall.AnagramFluencyParadigm;
 import verbalrecall.DelayedRecallParadigm;
 import workingmemory.DualNBackParadigm;
@@ -31,6 +32,12 @@ public final class ParadigmRegistry {
             case FLANKER_GNG -> new FlankerGoNoGoParadigm(scale, rng);
             case ANAGRAM -> new AnagramFluencyParadigm(scale, rng);
             case DELAYED_RECALL -> new DelayedRecallParadigm(scale, rng);
+            case DEDUCTIVE_GRID -> new DeductiveGridParadigm(scale, rng);
+            case PATH_PLANNER -> new PathPlannerParadigm(scale, rng);
+            case PATTERN_MATRIX -> new PatternMatrixParadigm(scale, rng);
+            case NUMBER_SERIES -> new NumberSeriesParadigm(scale, rng);
+            case BALLOON_RISK -> new BalloonRiskParadigm(scale, rng);
+            case SYMBOL_CODING -> new SymbolCodingParadigm(scale, rng);
         };
     }
 }
