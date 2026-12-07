@@ -84,12 +84,12 @@ public final class SupabaseClient {
             row.put("register_no", summary.registerNo());
             row.put("composite_cq", Math.round(summary.compositeCq() * 100.0) / 100.0);
             row.put("percentile", summary.percentile());
-            row.put("duration_ms", Math.max(0L, (summary.endNanos() - summary.startNanos()) / 1_000_000L));
+            row.put("duration_ms", Math.max(0L, (summary.completedAtNanos() - summary.startedAtNanos()) / 1_000_000L));
             row.put("created_at", Instant.now().toString());
             postJson("/rest/v1/ctc_sessions", row, "return=minimal");
 
             List<Map<String, Object>> trialRows = new ArrayList<>();
-            for (ParadigmResult pr : summary.paradigmResults().values()) {
+            for (ParadigmResult pr : summary.results().values()) {
                 for (TrialRecord tr : pr.records()) {
                     Map<String, Object> tRow = new LinkedHashMap<>();
                     tRow.put("session_id", sid);
