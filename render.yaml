@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: catch-the-challenge
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8765"
+      - key: DATA_DIR
+        value: /var/data
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+    disk:
+      name: catch-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Catch The Challenge — 3D Cognitive Stages</title>
+<style>
+  :root {
+    --bg-canvas: #f3f6fc;
+    --surface: rgba(255, 255, 255, 0.88);
+    --surface-solid: #ffffff;
+    --surface-subtle: #f8fafc;
+    --ink: #0f172a;
+    --ink-secondary: #334155;
+    --ink-muted: #64748b;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.15);
+
+    --wm: #2563eb;
+    --wm-soft: rgba(37, 99, 235, 0.10);
+    --ef: #7c3aed;
+    --ef-soft: rgba(124, 58, 237, 0.10);
+    --vr: #059669;
+    --vr-soft: rgba(5, 150, 105, 0.10);
+
+    --amber: #d97706;
+    --danger: #dc2626;
+    --shadow-sm: 0 6px 18px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.08);
+    --shadow-3d: 0 24px 48px rgba(37, 99, 235, 0.11), 0 8px 20px rgba(15, 23, 42, 0.06);
+    --radius: 24px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 10% 15%, rgba(56, 189, 248, 0.20), transparent 42%),
+      radial-gradient(circle at 90% 18%, rgba(167, 139, 250, 0.18), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(52, 211, 153, 0.15), transparent 45%),
+      linear-gradient(180deg, #f8fafc 0%, #eef3fb 100%);
+  }
+
+  .topbar {
+    position: sticky;
+    top: 14px;
+    z-index: 50;
+    max-width: 1340px;
+    margin: 14px auto 0;
+    padding: 12px 22px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+  }
+  .brand-cube {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 900;
+    font-size: 17px;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+    transform: rotate(-6deg);
+    transition: transform 0.25s ease;
+  }
+  .brand:hover .brand-cube { transform: rotate(0deg) scale(1.06); }
+  .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: #eef2f7;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 11px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(37, 99, 235, 0.36);
+  }
+  .btn-admin {
+    background: linear-gradient(135deg, #0f172a, #334155);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+  }
+  .btn-admin:hover { transform: translateY(-2px); }
+  .btn-danger {
+    background: #fef2f2;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+  }
+  .btn-ghost {
+    background: #ffffff;
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-ghost:hover { background: #f8fafc; transform: translateY(-1px); }
+
+  .container {
+    max-width: 1340px;
+    margin: 28px auto 60px;
+    padding: 0 24px;
+  }
+
+  .hero {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 30px 38px;
+    box-shadow: var(--shadow-3d);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+  }
+  .hero h1 {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .hero p {
+    font-size: 17px;
+    color: var(--ink-secondary);
+    max-width: 600px;
+  }
+
+  .stages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 22px;
+    perspective: 1300px;
+  }
+
+  .stage-card-3d {
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 10px 0 rgba(203, 213, 225, 0.55), var(--shadow-sm);
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    position: relative;
+  }
+  .stage-card-3d:hover {
+    border-color: rgba(37, 99, 235, 0.40);
+    box-shadow: 0 14px 0 rgba(147, 197, 253, 0.65), var(--shadow-3d);
+  }
+  .stage-card-3d.locked {
+    background: rgba(248, 250, 252, 0.78);
+    border-style: dashed;
+    border-color: rgba(100, 116, 139, 0.35);
+    box-shadow: 0 6px 0 rgba(203, 213, 225, 0.4), var(--shadow-sm);
+  }
+  .stage-card-3d.locked .stage-3d-icon {
+    filter: grayscale(0.75) opacity(0.75);
+  }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stage-num {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 6px 13px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .tag-WM { background: var(--wm-soft); color: var(--wm); }
+  .tag-EF { background: var(--ef-soft); color: var(--ef); }
+  .tag-VR { background: var(--vr-soft); color: var(--vr); }
+
+  .stage-3d-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    box-shadow: 0 6px 0 rgba(15, 23, 42, 0.14), 0 12px 20px rgba(15, 23, 42, 0.10);
+    transform: translateZ(18px) rotate(-4deg);
+    transition: transform 0.2s ease;
+  }
+  .stage-card-3d:hover .stage-3d-icon {
+    transform: translateZ(26px) rotate(0deg) scale(1.08);
+  }
+
+  .stage-card-3d h3 { font-size: 21px; font-weight: 800; color: var(--ink); letter-spacing: -0.015em; }
+  .stage-tagline { font-size: 15px; color: var(--ink-secondary); font-weight: 500; }
+  .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--wm);
+  }
+  .stage-card-3d.locked .stage-foot { color: var(--ink-muted); }
+
+  .hidden { display: none !important; }
+
+  .stage-shell {
+    max-width: 1120px;
+    margin: 12px auto 0;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 32px 38px;
+    box-shadow: var(--shadow-3d);
+  }
+
+  .stage-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+  }
+
+  .intro-box { text-align: center; padding: 28px 16px; }
+  .intro-box h2 { font-size: 32px; font-weight: 900; margin: 14px 0 10px; }
+  .intro-box p { font-size: 18px; color: var(--ink-secondary); max-width: 560px; margin: 0 auto 28px; }
+
+  .stimulus-stage {
+    min-height: 360px;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #f8fafc, #eef3fb);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    margin-bottom: 24px;
+    perspective: 1100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .trial-caption {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    margin-bottom: 18px;
+    text-align: center;
+  }
+
+  .voxel-board {
+    display: grid;
+    gap: 12px;
+    padding: 22px;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 22px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 24px 42px rgba(15, 23, 42, 0.10);
+    transform: rotateX(18deg);
+    transform-style: preserve-3d;
+  }
+  .voxel {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #ffffff, #e2e8f0);
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 6px 0 #cbd5e1, 0 10px 16px rgba(15, 23, 42, 0.08);
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .voxel.lit {
+    background: linear-gradient(135deg, #06b6d4, #2563eb);
+    border-color: #1d4ed8;
+    color: #fff;
+    box-shadow: 0 6px 0 #1e40af, 0 14px 26px rgba(37, 99, 235, 0.36);
+    transform: translateZ(14px) translateY(-4px);
+  }
+  .voxel.noise {
+    background: linear-gradient(135deg, #a855f7, #7c3aed);
+    border-color: #6d28d9;
+    color: #fff;
+    box-shadow: 0 6px 0 #5b21b6, 0 12px 22px rgba(124, 58, 237, 0.30);
+  }
+  .voxel.probe {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #b45309;
+    color: #fff;
+    box-shadow: 0 6px 0 #92400e, 0 12px 24px rgba(217, 119, 6, 0.35);
+    transform: translateZ(10px) scale(1.05);
+  }
+
+  .monolith-3d {
+    min-width: 380px;
+    max-width: 92%;
+    padding: 36px 44px;
+    border-radius: 24px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    box-shadow: 0 12px 0 #e2e8f0, 0 26px 48px rgba(15, 23, 42, 0.11);
+    text-align: center;
+    transform: rotateX(7deg);
+  }
+  .monolith-3d.red-signal {
+    border: 3px solid #dc2626;
+    box-shadow: 0 12px 0 #fecaca, 0 24px 48px rgba(220, 38, 38, 0.22);
+  }
+  .stimulus-hero { font-size: 64px; font-weight: 900; letter-spacing: 0.03em; line-height: 1.15; user-select: none; }
+  .stimulus-medium { font-size: 32px; font-weight: 800; line-height: 1.35; color: var(--ink); }
+
+  .tile-rack { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 10px 0 18px; }
+  .letter-tile {
+    width: 64px; height: 70px; border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff, #f1f5f9);
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 6px 0 #cbd5e1, 0 10px 18px rgba(15, 23, 42, 0.08);
+    display: grid; place-items: center;
+    font-size: 30px; font-weight: 900; color: var(--ink);
+  }
+
+  .options-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .opt-btn {
+    min-width: 140px; padding: 15px 26px; border-radius: 16px;
+    background: #ffffff; border: 2px solid #cbd5e1; box-shadow: 0 5px 0 #cbd5e1;
+    font-size: 18px; font-weight: 800; color: var(--ink); cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .opt-btn:hover { border-color: var(--wm); background: #f0f7ff; transform: translateY(-2px); box-shadow: 0 7px 0 #93c5fd; }
+
+  .text-entry-form { display: flex; gap: 12px; justify-content: center; align-items: center; width: 100%; max-width: 540px; margin: 0 auto; }
+  .text-entry-input {
+    flex: 1; padding: 15px 20px; font-size: 20px; font-weight: 700;
+    border-radius: 16px; border: 2px solid #cbd5e1; background: #f8fafc; color: var(--ink); outline: none;
+  }
+  .text-entry-input:focus { border-color: var(--wm); background: #ffffff; }
+
+  .timer-wrap { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+  .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4); }
+
+  .feedback-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .fb-ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
+  .fb-err { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+
+  /* Results */
+  .results-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; margin-top: 20px; }
+  .score-hero-card {
+    background: linear-gradient(135deg, #eef2ff, #f0fdfa);
+    border: 1px solid var(--border); border-radius: 24px; padding: 28px; text-align: center;
+  }
+  .cq-number { font-size: 56px; font-weight: 900; color: var(--wm); line-height: 1.05; }
+  .radar-card {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 24px; padding: 22px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .metrics-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+  .metric-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+  .metric-card h4 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+  .metric-kv { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-secondary); padding: 4px 0; border-bottom: 1px dashed rgba(15, 23, 42, 0.08); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(15, 23, 42, 0.40); backdrop-filter: blur(8px);
+    display: grid; place-items: center; padding: 20px;
+  }
+  .modal-box {
+    max-width: 680px; width: 100%; background: #ffffff;
+    border-radius: 28px; padding: 34px 36px;
+    box-shadow: 0 32px 64px rgba(15, 23, 42, 0.22); border: 1px solid var(--border);
+  }
+  .auth-box { max-width: 440px; }
+
+  .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0 26px; }
+  .guide-step { background: #f8fafc; border: 1px solid var(--border); border-radius: 18px; padding: 18px 16px; text-align: center; }
+  .guide-num {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--wm-soft); color: var(--wm); font-weight: 900;
+    display: grid; place-items: center; margin: 0 auto 10px;
+  }
+
+  .input {
+    width: 100%; padding: 12px 15px; border-radius: 12px;
+    border: 1px solid var(--border-strong); background: #f8fafc;
+    color: var(--ink); font-size: 15px; font-weight: 600; outline: none;
+  }
+  .input:focus { border-color: var(--wm); background: #ffffff; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12); }
+
+  /* Admin Console */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+  .kpi-val { font-size: 32px; font-weight: 900; color: var(--wm); }
+  .kpi-lbl { font-size: 13px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+
+  .admin-section { margin-top: 26px; }
+  .admin-section h3 { font-size: 18px; font-weight: 800; margin-bottom: 12px; }
+  .toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .toggle-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border);
+    font-size: 14px; font-weight: 700;
+  }
+  .data-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.data-table th { background: #f1f5f9; text-align: left; padding: 10px 14px; font-weight: 800; color: var(--ink-secondary); }
+  table.data-table td { padding: 9px 14px; border-top: 1px solid var(--border); color: var(--ink); }
+  .audit-log {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; font-family: ui-monospace, monospace; font-size: 12.5px;
+    max-height: 200px; overflow-y: auto; white-space: pre-wrap; color: var(--ink-secondary);
+  }
+
+  @media (max-width: 820px) {
+    .results-grid, .guide-steps { grid-template-columns: 1fr; }
+    .stimulus-hero { font-size: 46px; }
+  }
+</style>
+</head>
+<body>
+<div class="ambient-bg"></div>
+
+<header class="topbar">
+  <div class="brand" onclick="showHome()">
+    <div class="brand-cube">3D</div>
+    <div class="brand-title">Catch The Challenge</div>
+  </div>
+
+  <div class="topbar-actions">
+    <div class="mode-switch">
+      <button id="btnScaleQuick" class="mode-btn active" onclick="setScale(0.5)">Quick</button>
+      <button id="btnScaleFull" class="mode-btn" onclick="setScale(1.0)">Full</button>
+    </div>
+    <button class="btn btn-ghost" onclick="openGuide()">? Guide</button>
+    <button id="btnAdminConsole" class="btn btn-admin hidden" onclick="openAdminConsole()">Admin Console</button>
+    <button id="btnAuth" class="btn btn-ghost" onclick="openAuthModal('LOGIN')">Sign In</button>
+    <button id="btnLogout" class="btn btn-ghost hidden" onclick="doLogout()">Logout</button>
+    <button class="btn btn-primary" onclick="startBattery()">Play Stages →</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- HOME HUB -->
+  <section id="viewHome">
+    <div class="hero">
+      <div>
+        <span id="accessBadge" class="stage-num tag-WM" style="display:inline-block; margin-bottom:10px;">
+          TRIAL ACCESS · 3 FREE STAGES
+        </span>
+        <h1>8 Interactive 3D Brain Stages</h1>
+        <p id="heroSubtitle">Try our 3 free starter stages immediately—no sign-up needed. Sign in or create a free account to unlock all 8 stages.</p>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="padding:15px 28px; font-size:16px;" onclick="startBattery()">
+          Start Trial / Battery →
+        </button>
+      </div>
+    </div>
+
+    <div id="stagesMount" class="stages-grid"></div>
+  </section>
+
+  <!-- STAGE INTRO -->
+  <section id="viewIntro" class="stage-shell hidden">
+    <div class="stage-meta">
+      <span id="introProgress" class="pill-badge">Stage 1 of 8</span>
+      <button class="btn btn-ghost" onclick="showHome()">All Stages</button>
+    </div>
+    <div class="intro-box">
+      <span id="introBadge" class="stage-num tag-WM">STAGE 01</span>
+      <h2 id="introTitle">Spatial Matrix</h2>
+      <p id="introDesc">Remember the glowing 3D cubes.</p>
+      <button class="btn btn-primary" style="padding:16px 38px; font-size:18px;" onclick="beginTrials()">
+        Play Stage →
+      </button>
+    </div>
+  </section>
+
+  <!-- ACTIVE TRIAL STAGE -->
+  <section id="viewTrial" class="stage-shell hidden">
+    <div class="stage-meta">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="trialBadge" class="pill-badge">STAGE</span>
+        <span id="trialFeedback"></span>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-ghost" onclick="askHint()">Hint</button>
+        <button class="btn btn-ghost" onclick="showHome()">Exit</button>
+      </div>
+    </div>
+    <div class="timer-wrap"><div id="timerBar" class="timer-fill"></div></div>
+    <div id="hintBanner" class="hidden" style="text-align:center; margin-bottom:12px; font-weight:700; color:var(--amber);"></div>
+    <div id="stimulusStage" class="stimulus-stage"></div>
+    <div id="controlsMount"></div>
+  </section>
+
+  <!-- RESULTS DASHBOARD -->
+  <section id="viewResults" class="stage-shell hidden">
+    <div class="stage-meta">
+      <h2 style="font-size:26px; font-weight:800;">Your 3D Brain Score</h2>
+      <button class="btn btn-primary" onclick="showHome()">Back to Stages</button>
+    </div>
+    <div class="results-grid">
+      <div class="score-hero-card">
+        <div style="font-size:14px; font-weight:700; color:var(--ink-muted); text-transform:uppercase;">Overall Score</div>
+        <div id="resCq" class="cq-number">0.0</div>
+        <div id="resPct" style="font-size:20px; font-weight:800; margin-top:6px;">50th Percentile</div>
+        <div id="resTier" style="font-size:15px; color:var(--ink-secondary); margin-top:8px; font-weight:600;"></div>
+      </div>
+      <div class="radar-card">
+        <div style="font-size:16px; font-weight:800; margin-bottom:10px;">5-Skill Radar</div>
+        <svg id="radarSvg" width="320" height="270" viewBox="0 0 320 270"></svg>
+      </div>
+    </div>
+    <div id="resMetrics" class="metrics-list"></div>
+  </section>
+
+  <!-- ADMIN CONSOLE -->
+  <section id="viewAdmin" class="stage-shell hidden">
+    <div class="stage-meta">
+      <div>
+        <h2 style="font-size:26px; font-weight:900;">Admin Console — Database, Security &amp; Trial Control</h2>
+        <div style="font-size:14px; color:var(--ink-muted); font-weight:600;">Manage Freemium trial stages, inspect CSV/DB records, and monitor security logs.</div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="exportCsv('sessions.csv')">Export sessions.csv</button>
+        <button class="btn btn-ghost" onclick="exportCsv('trials.csv')">Export trials.csv</button>
+        <button class="btn btn-danger" onclick="purgeTelemetry()">Purge Logs</button>
+        <button class="btn btn-primary" onclick="showHome()">Back to Stages</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div id="kpiSessions" class="kpi-val">0</div><div class="kpi-lbl">Recorded Sessions</div></div>
+      <div class="kpi-card"><div id="kpiTrials" class="kpi-val">0</div><div class="kpi-lbl">Recorded Trials</div></div>
+      <div class="kpi-card"><div id="kpiUsers" class="kpi-val">0</div><div class="kpi-lbl">Registered Accounts</div></div>
+      <div class="kpi-card"><div id="kpiTrialCount" class="kpi-val">3</div><div class="kpi-lbl">Free Trial Stages</div></div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Freemium / Trial Stage Access Control (Guest Mode)</h3>
+      <div id="adminTrialToggles" class="toggle-grid"></div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Security Posture &amp; Google OAuth 2.0 Configuration</h3>
+      <div id="adminSecurityBadges" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;"></div>
+      <div style="font-size:13px; color:var(--ink-secondary); margin-bottom:10px;">
+        Authorized Redirect URI for Google Cloud Console: <code id="oauthRedirectHint"></code>
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <input id="oauthClientId" class="input" style="max-width:320px;" type="text" placeholder="Google OAuth Client ID (optional)" />
+        <input id="oauthClientSecret" class="input" style="max-width:260px;" type="password" placeholder="Google OAuth Client Secret" />
+        <button class="btn btn-primary" onclick="saveOAuthConfig()">Save Google OAuth</button>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Users &amp; Role Management (PBKDF2-HMAC-SHA256)</h3>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <input id="newUser" class="input" style="max-width:200px;" type="text" placeholder="New username" />
+        <input id="newPass" class="input" style="max-width:200px;" type="password" placeholder="Password (min 8)" />
+        <select id="newRole" class="input" style="max-width:150px;">
+          <option value="PLAYER">PLAYER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+        <button class="btn btn-primary" onclick="adminAddUser()">+ Create Account</button>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table" id="adminUsersTable"></table>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Database Sessions Preview (data/sessions.csv)</h3>
+      <div class="data-table-wrap">
+        <table class="data-table" id="adminSessionsTable"></table>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Security Audit Log (data/security_audit.log)</h3>
+      <pre id="adminAuditLog" class="audit-log"></pre>
+    </div>
+  </section>
+</main>
+
+<!-- FIRST-TIME WELCOME GUIDE -->
+<div id="guideModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size:26px; font-weight:900;">Welcome! Quick 3-Step Guide</h2>
+      <button class="btn btn-ghost" style="padding:8px 14px;" onclick="closeGuide()">✕</button>
+    </div>
+    <p style="color:var(--ink-secondary); margin-top:6px; font-size:16px;">New here? Start playing in seconds:</p>
+    <div class="guide-steps">
+      <div class="guide-step"><div class="guide-num">1</div><h4>Try 3 Free Stages</h4><p>Play our 3 starter 3D stages right away—or sign in to unlock all 8.</p></div>
+      <div class="guide-step"><div class="guide-num">2</div><h4>React Fast</h4><p>Click buttons or press keys <strong>1–4</strong> as soon as you see the cue.</p></div>
+      <div class="guide-step"><div class="guide-num">3</div><h4>Track Your Score</h4><p>Finish a stage to see your live 5-skill radar and reaction stats.</p></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" style="padding:14px 28px; font-size:16px;" onclick="closeGuide()">Got It, Let's Play! →</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN / REGISTER MODAL -->
+<div id="authModal" class="modal-backdrop hidden">
+  <div class="modal-box auth-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 id="authTitle" style="font-size:24px; font-weight:900;">Sign In</h2>
+      <button class="btn btn-ghost" style="padding:6px 12px;" onclick="closeAuthModal()">✕</button>
+    </div>
+
+    <div class="mode-switch" style="width:100%; margin-bottom:16px; display:grid; grid-template-columns:1fr 1fr;">
+      <button id="tabLogin" class="mode-btn active" onclick="setAuthTab('LOGIN')">Sign In</button>
+      <button id="tabReg" class="mode-btn" onclick="setAuthTab('REGISTER')">Free Account</button>
+    </div>
+
+    <div id="authError" class="hidden" style="color:var(--danger); font-size:14px; font-weight:700; margin-bottom:10px;"></div>
+
+    <button type="button" class="btn btn-ghost" style="width:100%; padding:13px; margin-bottom:14px; border-color:#cbd5e1;" onclick="continueWithGoogle()">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+
+    <div style="text-align:center; font-size:12px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;">OR USE CREDENTIALS</div>
+
+    <form onsubmit="submitAuth(event)" style="display:flex; flex-direction:column; gap:12px;">
+      <input id="authUser" class="input" type="text" placeholder="Username" required />
+      <input id="authPass" class="input" type="password" placeholder="Password (min 8 chars)" required />
+      <button id="authSubmitBtn" type="submit" class="btn btn-primary" style="width:100%; padding:14px;">Sign In &amp; Unlock All 8 Stages</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const STAGE_META = {
+    SPATIAL_MATRIX: { num: 'STAGE 01', icon: '🧊', bg: 'linear-gradient(135deg,#06b6d4,#2563eb)', tag: 'Remember glowing 3D cubes.' },
+    OSPAN:          { num: 'STAGE 02', icon: '⚡', bg: 'linear-gradient(135deg,#3b82f6,#4f46e5)', tag: 'Solve quick math & recall letters.' },
+    DUAL_NBACK:     { num: 'STAGE 03', icon: '🔊', bg: 'linear-gradient(135deg,#0ea5e9,#6366f1)', tag: 'Match 3D position + audio cues.' },
+    STROOP:         { num: 'STAGE 04', icon: '🎨', bg: 'linear-gradient(135deg,#8b5cf6,#ec4899)', tag: 'Pick the ink color, ignore the word.' },
+    TASK_SWITCH:    { num: 'STAGE 05', icon: '🔄', bg: 'linear-gradient(135deg,#7c3aed,#6366f1)', tag: 'Switch rules fast on cue.' },
+    FLANKER_GNG:    { num: 'STAGE 06', icon: '🎯', bg: 'linear-gradient(135deg,#a855f7,#db2777)', tag: 'Follow center arrow, ignore noise.' },
+    ANAGRAM:        { num: 'STAGE 07', icon: '🔤', bg: 'linear-gradient(135deg,#10b981,#0d9488)', tag: 'Unscramble 3D letter tiles fast.' },
+    DELAYED_RECALL: { num: 'STAGE 08', icon: '🧠', bg: 'linear-gradient(135deg,#059669,#0284c7)', tag: 'Recall words after a short delay.' }
+  };
+
+  let authToken = localStorage.getItem('ctc_token') || '';
+  let sessionId = sessionStorage.getItem('ctc_sid') || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()));
+  sessionStorage.setItem('ctc_sid', sessionId);
+  let currentRole = 'GUEST';
+  let currentUser = 'Guest';
+  let authMode = 'LOGIN';
+  let googleOAuthConfigured = false;
+  let catalogCache = [];
+
+  let selectedScale = 0.5;
+  let currentTrial = null;
+  let trialShownAt = 0;
+  let exposureTimer = null;
+  let timeoutTimer = null;
+  let timerAnim = null;
+  let audioCtx = null;
+
+  async function api(path, body = null) {
+    const headers = { 'X-Session-Id': sessionId };
+    if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+    if (body) headers['Content-Type'] = 'application/json';
+    const res = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      headers,
+      body: body ? JSON.stringify(body) : null
+    });
+    return res.json();
+  }
+
+  function openGuide() { document.getElementById('guideModal').classList.remove('hidden'); }
+  function closeGuide() {
+    document.getElementById('guideModal').classList.add('hidden');
+    try { localStorage.setItem('ctc_guide_seen', '1'); } catch (_) {}
+  }
+
+  function openAuthModal(mode = 'LOGIN') {
+    setAuthTab(mode);
+    document.getElementById('authError').classList.add('hidden');
+    document.getElementById('authModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('authUser').focus(), 20);
+  }
+  function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+  function setAuthTab(mode) {
+    authMode = mode;
+    document.getElementById('tabLogin').classList.toggle('active', mode === 'LOGIN');
+    document.getElementById('tabReg').classList.toggle('active', mode === 'REGISTER');
+    document.getElementById('authTitle').textContent = mode === 'LOGIN' ? 'Sign In' : 'Create Free Account';
+    document.getElementById('authSubmitBtn').textContent = mode === 'LOGIN'
+      ? 'Sign In & Unlock All 8 Stages'
+      : 'Register & Unlock All 8 Stages';
+  }
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const username = document.getElementById('authUser').value.trim();
+    const password = document.getElementById('authPass').value;
+    const endpoint = authMode === 'LOGIN' ? '/api/auth/login' : '/api/auth/register';
+    const res = await api(endpoint, { username, password });
+    if (!res.ok) {
+      const err = document.getElementById('authError');
+      err.textContent = res.error || 'Authentication failed';
+      err.classList.remove('hidden');
+      return;
+    }
+    authToken = res.token;
+    localStorage.setItem('ctc_token', authToken);
+    closeAuthModal();
+    await loadCatalog();
+    if (res.role === 'ADMIN') openAdminConsole();
+  }
+
+  function continueWithGoogle() {
+    window.location.href = '/api/auth/google/start';
+  }
+
+  async function doLogout() {
+    await api('/api/auth/logout', {});
+    authToken = '';
+    localStorage.removeItem('ctc_token');
+    showHome();
+    await loadCatalog();
+  }
+
+  function setScale(s) {
+    selectedScale = s;
+    document.getElementById('btnScaleQuick').classList.toggle('active', s === 0.5);
+    document.getElementById('btnScaleFull').classList.toggle('active', s === 1.0);
+  }
+
+  function switchView(id) {
+    clearTimers();
+    ['viewHome', 'viewIntro', 'viewTrial', 'viewResults', 'viewAdmin'].forEach(v => {
+      document.getElementById(v).classList.toggle('hidden', v !== id);
+    });
+  }
+
+  function showHome() { switchView('viewHome'); }
+
+  async function loadCatalog() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('oauth_token')) {
+      authToken = params.get('oauth_token');
+      localStorage.setItem('ctc_token', authToken);
+      window.history.replaceState({}, document.title, '/');
+    } else if (params.has('auth_error')) {
+      const errCode = params.get('auth_error');
+      window.history.replaceState({}, document.title, '/');
+      openAuthModal('LOGIN');
+      const errEl = document.getElementById('authError');
+      errEl.textContent = errCode === 'google_not_configured'
+        ? 'Google OAuth Client ID is not configured yet. Sign in as Admin to add it (Redirect URI: ' + window.location.origin + '/api/auth/google/callback).'
+        : 'Google sign-in failed (' + errCode + '). Please try again.';
+      errEl.classList.remove('hidden');
+    }
+
+    const data = await api('/api/catalog');
+    currentRole = data.role || 'GUEST';
+    currentUser = data.username || 'Guest';
+    googleOAuthConfigured = !!data.googleOAuthConfigured;
+    catalogCache = data.paradigms || [];
+
+    const unlockedCount = catalogCache.filter(p => p.unlocked).length;
+    const isGuest = currentRole === 'GUEST';
+    const isAdmin = currentRole === 'ADMIN';
+
+    document.getElementById('btnAdminConsole').classList.toggle('hidden', !isAdmin);
+    document.getElementById('btnLogout').classList.toggle('hidden', isGuest);
+    document.getElementById('btnAuth').textContent = isGuest ? 'Sign In / Unlock' : `${currentUser} (${currentRole})`;
+    document.getElementById('btnAuth').onclick = isGuest ? () => openAuthModal('LOGIN') : () => {};
+
+    const badge = document.getElementById('accessBadge');
+    const sub = document.getElementById('heroSubtitle');
+    if (isAdmin) {
+      badge.textContent = `ADMIN ACCESS · ALL ${unlockedCount}/8 STAGES + DATABASE CONSOLE`;
+      sub.textContent = 'Full Admin access enabled. Play any 3D stage or manage database, users, and trial access in the Admin Console.';
+    } else if (!isGuest) {
+      badge.textContent = `FULL ACCESS · ${currentUser.toUpperCase()} · ALL 8 STAGES`;
+      sub.textContent = 'All 8 3D cognitive stages are unlocked. Pick any stage or play all 8 in sequence.';
+    } else {
+      badge.textContent = `TRIAL MODE · ${unlockedCount}/8 FREE STAGES`;
+      sub.textContent = `Try ${unlockedCount} starter 3D stages right now—no sign-up needed. Sign in or create a free account to unlock all 8.`;
+    }
+
+    const mount = document.getElementById('stagesMount');
+    mount.innerHTML = '';
+
+    catalogCache.forEach((p, idx) => {
+      const m = STAGE_META[p.id] || { num: `STAGE 0${idx + 1}`, icon: '◆', bg: 'linear-gradient(135deg,#2563eb,#06b6d4)', tag: p.instructions };
+      const card = document.createElement('div');
+      card.className = 'stage-card-3d' + (p.unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <div>
+          <div class="stage-head">
+            <span class="stage-num tag-${p.domain}">${m.num}</span>
+            <div class="stage-3d-icon" style="background:${m.bg}">${p.unlocked ? m.icon : '🔒'}</div>
+          </div>
+          <h3 style="margin-top:16px;">${p.label}</h3>
+          <p class="stage-tagline" style="margin-top:6px;">${m.tag}</p>
+        </div>
+        <div class="stage-foot">
+          <span>${p.unlocked ? '3D Interactive Stage' : 'Trial Locked'}</span>
+          <span>${p.unlocked ? 'Play →' : 'Unlock →'}</span>
+        </div>
+      `;
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `rotateX(${(-y * 9).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateY(-5px)`;
+      });
+      card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+      card.addEventListener('click', () => {
+        if (!p.unlocked) { openAuthModal('LOGIN'); return; }
+        startSingle(p.id);
+      });
+      mount.appendChild(card);
+    });
+
+    try {
+      if (!localStorage.getItem('ctc_guide_seen')) openGuide();
+    } catch (_) { openGuide(); }
+  }
+
+  async function openAdminConsole() {
+    const data = await api('/api/admin/overview');
+    if (!data.ok) { openAuthModal('LOGIN'); return; }
+    switchView('viewAdmin');
+
+    document.getElementById('kpiSessions').textContent = data.sessionsCount || 0;
+    document.getElementById('kpiTrials').textContent = data.trialsCount || 0;
+    document.getElementById('kpiUsers').textContent = (data.users || []).length;
+    const trialSet = new Set(data.trialStages || []);
+    document.getElementById('kpiTrialCount').textContent = trialSet.size;
+
+    const toggles = document.getElementById('adminTrialToggles');
+    toggles.innerHTML = '';
+    catalogCache.forEach(p => {
+      const m = STAGE_META[p.id];
+      const on = trialSet.has(p.id);
+      const item = document.createElement('div');
+      item.className = 'toggle-item';
+      item.innerHTML = `
+        <span>${m ? m.num + ' · ' : ''}${p.label}</span>
+        <button class="btn ${on ? 'btn-primary' : 'btn-ghost'}" style="padding:6px 12px; font-size:12.5px;"
+          onclick="toggleTrialStage('${p.id}', ${!on})">${on ? 'Trial Free' : 'Locked'}</button>
+      `;
+      toggles.appendChild(item);
+    });
+
+    const sec = data.security || {};
+    document.getElementById('adminSecurityBadges').innerHTML = `
+      <span class="pill-badge">🔐 ${escapeHtml(sec.hashAlgorithm || 'PBKDF2')}</span>
+      <span class="pill-badge">🛡️ Rate Limit: ${escapeHtml(sec.rateLimit || '5 / 60s')}</span>
+      <span class="pill-badge">🧱 CSP + CSRF Origin Guard: Active</span>
+      <span class="pill-badge">🌐 Google OAuth 2.0: ${sec.googleOAuthConfigured ? 'Configured' : 'Local Quick-Connect'}</span>
+    `;
+    document.getElementById('oauthClientId').value = sec.googleClientId || '';
+    const hintEl = document.getElementById('oauthRedirectHint');
+    if (hintEl) hintEl.textContent = window.location.origin + '/api/auth/google/callback';
+
+    renderTable('adminUsersTable', ['Username', 'Role', 'Provider', 'Hash Preview', 'Created At'],
+      (data.users || []).map(u => [u.username, u.role, u.provider || 'LOCAL', u.hashPreview, u.createdAt]));
+
+    const sessRows = data.sessions || [];
+    if (sessRows.length > 0) {
+      renderTable('adminSessionsTable', sessRows[0], sessRows.slice(1));
+    } else {
+      document.getElementById('adminSessionsTable').innerHTML = '<tr><td style="padding:14px;">No sessions recorded yet.</td></tr>';
+    }
+
+    document.getElementById('adminAuditLog').textContent = (data.auditLogs || []).join('\n') || 'No audit events yet.';
+  }
+
+  function renderTable(elId, headers, rows) {
+    const tbl = document.getElementById(elId);
+    let html = '<thead><tr>' + headers.map(h => `<th>${escapeHtml(h)}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(r => {
+      html += '<tr>' + r.map(c => `<td>${escapeHtml(String(c))}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody>';
+    tbl.innerHTML = html;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  async function toggleTrialStage(paradigmId, unlocked) {
+    await api('/api/admin/trial-stage', { paradigmId, unlocked });
+    await loadCatalog();
+    await openAdminConsole();
+  }
+
+  async function saveOAuthConfig() {
+    const clientId = document.getElementById('oauthClientId').value.trim();
+    const clientSecret = document.getElementById('oauthClientSecret').value.trim();
+    const res = await api('/api/admin/oauth-config', { clientId, clientSecret });
+    if (!res.ok) { alert(res.error || 'Failed'); return; }
+    document.getElementById('oauthClientSecret').value = '';
+    await loadCatalog();
+    await openAdminConsole();
+  }
+
+  async function adminAddUser() {
+    const username = document.getElementById('newUser').value.trim();
+    const password = document.getElementById('newPass').value;
+    const role = document.getElementById('newRole').value;
+    const res = await api('/api/admin/create-user', { username, password, role });
+    if (!res.ok) { alert(res.error || 'Failed'); return; }
+    document.getElementById('newUser').value = '';
+    document.getElementById('newPass').value = '';
+    await openAdminConsole();
+  }
+
+  async function purgeTelemetry() {
+    if (!confirm('Purge all sessions.csv and trials.csv records?')) return;
+    await api('/api/admin/purge-logs', {});
+    await openAdminConsole();
+  }
+
+  function exportCsv(file) {
+    window.open(`/api/admin/export?file=${encodeURIComponent(file)}&token=${encodeURIComponent(authToken)}`, '_blank');
+  }
+
+  async function startSingle(paradigmId) {
+    const res = await api('/api/start', { mode: 'SINGLE', paradigmId, scale: selectedScale });
+    handleState(res);
+  }
+
+  async function startBattery() {
+    const res = await api('/api/start', { mode: 'BATTERY', scale: selectedScale });
+    handleState(res);
+  }
+
+  async function beginTrials() {
+    const res = await api('/api/next', {});
+    handleState(res);
+  }
+
+  function handleState(res) {
+    if (res.status === 'LOCKED') {
+      openAuthModal('LOGIN');
+      return;
+    }
+    if (res.status === 'INTRO') {
+      switchView('viewIntro');
+      const m = STAGE_META[res.paradigmId] || { num: `STAGE ${res.queueIndex + 1}`, tag: res.instructions };
+      document.getElementById('introProgress').textContent = `Stage ${res.queueIndex + 1} of ${res.queueTotal}`;
+      const b = document.getElementById('introBadge');
+      b.className = `stage-num tag-${res.domain}`;
+      b.textContent = m.num;
+      document.getElementById('introTitle').textContent = res.label;
+      document.getElementById('introDesc').textContent = m.tag;
+    } else if (res.status === 'TRIAL') {
+      renderTrial(res.trial, res.lastRecord);
+    } else if (res.status === 'RESULTS') {
+      renderResults(res.scoreCard);
+    } else {
+      showHome();
+    }
+  }
+
+  function clearTimers() {
+    if (exposureTimer) { clearTimeout(exposureTimer); exposureTimer = null; }
+    if (timeoutTimer) { clearTimeout(timeoutTimer); timeoutTimer = null; }
+    if (timerAnim) { cancelAnimationFrame(timerAnim); timerAnim = null; }
+  }
+
+  function playBeep(hz) {
+    if (!hz || hz <= 0) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.23);
+    } catch (_) {}
+  }
+
+  function adjustDaylightInk(hex) {
+    if (!hex) return '#0f172a';
+    const h = hex.toLowerCase();
+    if (h === '#eceff4' || h === '#ffffff' || h === '#f0f6fc') return '#0f172a';
+    if (h === '#facc15' || h === '#eab308' || h === '#ffd60a') return '#d97706';
+    return hex;
+  }
+
+  function renderTrial(trial, lastRecord) {
+    switchView('viewTrial');
+    currentTrial = trial;
+    trialShownAt = performance.now();
+
+    const m = STAGE_META[trial.paradigm];
+    document.getElementById('trialBadge').textContent = m ? m.num : trial.paradigm;
+    document.getElementById('hintBanner').classList.add('hidden');
+    const fb = document.getElementById('trialFeedback');
+    if (lastRecord) {
+      fb.innerHTML = lastRecord.correct
+        ? `<span class="feedback-chip fb-ok">✓ ${lastRecord.rtMs} ms</span>`
+        : `<span class="feedback-chip fb-err">✕ ${lastRecord.expected} (${lastRecord.rtMs} ms)</span>`;
+    } else {
+      fb.innerHTML = '';
+    }
+
+    if (trial.toneHz > 0) playBeep(trial.toneHz);
+
+    const stage = document.getElementById('stimulusStage');
+    const controls = document.getElementById('controlsMount');
+    stage.innerHTML = '';
+    controls.innerHTML = '';
+
+    if (trial.caption) {
+      const cap = document.createElement('div');
+      cap.className = 'trial-caption';
+      cap.textContent = trial.caption;
+      stage.appendChild(cap);
+    }
+
+    if (trial.gridSize > 0) {
+      const board = document.createElement('div');
+      board.className = 'voxel-board';
+      board.style.gridTemplateColumns = `repeat(${trial.gridSize}, 60px)`;
+      const total = trial.gridSize * trial.gridSize;
+      const litSet = new Set(trial.lit || []);
+      const noiseSet = new Set(trial.noise || []);
+
+      for (let i = 0; i < total; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'voxel';
+        if (litSet.has(i)) cell.classList.add('lit');
+        if (noiseSet.has(i)) cell.classList.add('noise');
+        if (trial.probe !== null && trial.probe === i) {
+          cell.classList.add('probe');
+          cell.textContent = '⊕';
+        }
+        board.appendChild(cell);
+      }
+      stage.appendChild(board);
+
+      if (trial.exposureMs > 0) {
+        exposureTimer = setTimeout(() => {
+          board.querySelectorAll('.voxel.lit').forEach(el => el.classList.remove('lit'));
+        }, trial.exposureMs);
+      }
+    } else if (trial.condition && trial.condition.includes('ANAGRAM')) {
+      const rack = document.createElement('div');
+      rack.className = 'tile-rack';
+      trial.stimulus.replace(/\s+/g, '').split('').forEach(ch => {
+        const tile = document.createElement('div');
+        tile.className = 'letter-tile';
+        tile.textContent = ch;
+        rack.appendChild(tile);
+      });
+      stage.appendChild(rack);
+    } else {
+      const mono = document.createElement('div');
+      mono.className = 'monolith-3d' + (trial.redSignal ? ' red-signal' : '');
+      const stim = document.createElement('div');
+      stim.className = trial.stimulus.length > 26 ? 'stimulus-medium' : 'stimulus-hero';
+      stim.style.color = adjustDaylightInk(trial.inkHex);
+      stim.textContent = trial.stimulus;
+      mono.appendChild(stim);
+      stage.appendChild(mono);
+
+      if (trial.exposureMs > 0 && trial.options && trial.options.length > 0) {
+        exposureTimer = setTimeout(() => { stim.style.opacity = '0.15'; }, trial.exposureMs);
+      }
+    }
+
+    if (trial.textEntry) {
+      const form = document.createElement('form');
+      form.className = 'text-entry-form';
+      form.innerHTML = `
+        <input id="txtAns" class="text-entry-input" type="text" placeholder="Type answer & press Enter..." autofocus autocomplete="off" />
+        <button type="submit" class="btn btn-primary" style="padding:16px 26px;">Submit</button>
+      `;
+      form.onsubmit = e => {
+        e.preventDefault();
+        submitAns(document.getElementById('txtAns').value.trim(), false);
+      };
+      controls.appendChild(form);
+      setTimeout(() => document.getElementById('txtAns')?.focus(), 20);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'options-row';
+      (trial.options || ['Continue']).forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn';
+        b.textContent = opt;
+        b.onclick = () => submitAns(opt, false);
+        row.appendChild(b);
+      });
+      controls.appendChild(row);
+    }
+
+    const timerBar = document.getElementById('timerBar');
+    if (trial.timeoutMs > 0) {
+      const start = performance.now();
+      const dur = trial.timeoutMs;
+      const tick = () => {
+        const elapsed = performance.now() - start;
+        const pct = Math.max(0, 100 - (elapsed / dur) * 100);
+        timerBar.style.width = pct + '%';
+        if (elapsed < dur) timerAnim = requestAnimationFrame(tick);
+      };
+      timerAnim = requestAnimationFrame(tick);
+      timeoutTimer = setTimeout(() => submitAns('', true), dur);
+    } else {
+      timerBar.style.width = '100%';
+    }
+  }
+
+  async function submitAns(answer, timedOut) {
+    if (!currentTrial) return;
+    const rtMs = Math.max(1, performance.now() - trialShownAt);
+    currentTrial = null;
+    clearTimers();
+    const res = await api('/api/submit', { answer, rtMs, timedOut });
+    handleState(res);
+  }
+
+  async function askHint() {
+    const res = await api('/api/hint', {});
+    const el = document.getElementById('hintBanner');
+    el.textContent = res.hint ? `Hint: ${res.hint}` : 'No hints available for this trial.';
+    el.classList.remove('hidden');
+  }
+
+  function renderResults(card) {
+    switchView('viewResults');
+    document.getElementById('resCq').textContent = card.compositeCq.toFixed(1);
+    document.getElementById('resPct').textContent = `${card.percentile}th Percentile`;
+    document.getElementById('resTier').textContent = card.tierLabel;
+    drawRadar(card.radarAxes || {});
+
+    const list = document.getElementById('resMetrics');
+    list.innerHTML = '';
+    (card.paradigmResults || []).forEach(pr => {
+      const m = STAGE_META[pr.id];
+      const div = document.createElement('div');
+      div.className = 'metric-card';
+      div.innerHTML = `
+        <h4>${m ? m.num + ' · ' : ''}${pr.label}</h4>
+        <div class="metric-kv"><span>Score</span><strong>${pr.score} / 100</strong></div>
+        <div class="metric-kv"><span>Accuracy</span><strong>${pr.accuracy}% (${pr.trialCount} trials)</strong></div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function drawRadar(axes) {
+    const svg = document.getElementById('radarSvg');
+    const keys = Object.keys(axes);
+    if (keys.length < 3) { svg.innerHTML = ''; return; }
+    const cx = 160, cy = 135, rMax = 92;
+    let html = '';
+
+    [0.25, 0.5, 0.75, 1.0].forEach(ring => {
+      const pts = keys.map((_, i) => {
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+        return `${cx + rMax * ring * Math.cos(a)},${cy + rMax * ring * Math.sin(a)}`;
+      }).join(' ');
+      html += `<polygon points="${pts}" fill="none" stroke="#cbd5e1" stroke-width="1"/>`;
+    });
+
+    const dataPts = keys.map((k, i) => {
+      const val = Math.max(0, Math.min(100, Number(axes[k]) || 0)) / 100;
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+      return `${cx + rMax * val * Math.cos(a)},${cy + rMax * val * Math.sin(a)}`;
+    }).join(' ');
+    html += `<polygon points="${dataPts}" fill="rgba(37, 99, 235, 0.22)" stroke="#2563eb" stroke-width="2.5"/>`;
+
+    keys.forEach((k, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+      const lx = cx + (rMax + 22) * Math.cos(a);
+      const ly = cy + (rMax + 16) * Math.sin(a);
+      html += `<line x1="${cx}" y1="${cy}" x2="${cx + rMax * Math.cos(a)}" y2="${cy + rMax * Math.sin(a)}" stroke="#cbd5e1" stroke-width="1"/>`;
+      html += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="700" fill="#334155">${k}</text>`;
+    });
+    svg.innerHTML = html;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!currentTrial || currentTrial.textEntry) return;
+    const btns = document.querySelectorAll('#controlsMount .opt-btn');
+    if (!btns.length) return;
+    if (e.key >= '1' && e.key <= '4') {
+      const idx = parseInt(e.key, 10) - 1;
+      if (btns[idx]) btns[idx].click();
+    } else if (e.key === 'Enter' && btns.length === 1) {
+      btns[0].click();
+    }
+  });
+
+  loadCatalog();
+</script>
+</body>
+</html>

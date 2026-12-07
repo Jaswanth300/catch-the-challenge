@@ -1,0 +1,18 @@
+# Compiled artifacts
+bin/
+*.class
+*.jar
+
+# Runtime data, credentials, and logs (NEVER commit secrets or user data)
+data/
+*.log
+*.db
+*.csv
+oauth_config.properties
+trial_config.txt
+
+# OS / IDE
+.DS_Store
+*.bak
+.vscode/
+.idea/
