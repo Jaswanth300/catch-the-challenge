@@ -37,11 +37,12 @@ public final class SessionEngine {
     private final Map<ParadigmId, ParadigmResult> completedResults = new LinkedHashMap<>();
     private ScoreCard lastScoreCard;
 
-    private static final List<Map<String, Object>> CACHED_CATALOG = buildStaticCatalog();
+    private static volatile List<Map<String, Object>> cachedCatalog;
 
-    private static List<Map<String, Object>> buildStaticCatalog() {
+    private static List<Map<String, Object>> getStaticCatalog() {
+        if (cachedCatalog != null) return cachedCatalog;
         List<Map<String, Object>> items = new ArrayList<>();
-        RandomGenerator rng = RandomGenerator.getDefault();
+        RandomGenerator rng = new java.util.Random();
         for (ParadigmId id : ParadigmId.values()) {
             String instructions = id.label();
             try {
@@ -58,12 +59,14 @@ public final class SessionEngine {
             m.put("instructions", instructions);
             items.add(m);
         }
-        return List.copyOf(items);
+        cachedCatalog = List.copyOf(items);
+        return cachedCatalog;
     }
 
     public synchronized Map<String, Object> getCatalog(AuthManager auth, AuthManager.AuthSession session) {
-        List<Map<String, Object>> items = new ArrayList<>(CACHED_CATALOG.size());
-        for (Map<String, Object> base : CACHED_CATALOG) {
+        List<Map<String, Object>> baseList = getStaticCatalog();
+        List<Map<String, Object>> items = new ArrayList<>(baseList.size());
+        for (Map<String, Object> base : baseList) {
             Map<String, Object> m = new LinkedHashMap<>(base);
             m.put("unlocked", auth.isStageAllowed(session, String.valueOf(base.get("id"))));
             items.add(m);
@@ -115,7 +118,7 @@ public final class SessionEngine {
             return finishBattery();
         }
         ParadigmId id = queue.get(queueIndex);
-        this.activeParadigm = ParadigmRegistry.create(id, currentScale, RandomGenerator.getDefault());
+        this.activeParadigm = ParadigmRegistry.create(id, currentScale, new java.util.Random());
         this.activeTrial = null;
         this.hintsForActiveTrial = 0;
 

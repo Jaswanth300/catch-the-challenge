@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY src ./src
 COPY test ./test
@@ -9,7 +9,7 @@ RUN mkdir -p bin/web/assets && \
     cp src/web/assets/index.html bin/web/assets/index.html && \
     jar cfe CatchTheChallenge.jar web.WebApp -C bin .
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/CatchTheChallenge.jar ./CatchTheChallenge.jar
 ENV HOST=0.0.0.0
