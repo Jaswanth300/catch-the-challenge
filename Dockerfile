@@ -16,4 +16,4 @@ ENV HOST=0.0.0.0
 ENV PORT=8765
 ENV DATA_DIR=/app/data
 EXPOSE 8765
-CMD ["java", "-jar", "CatchTheChallenge.jar", "--server"]
+CMD ["java", "-Djava.awt.headless=true", "-jar", "CatchTheChallenge.jar", "--server"]

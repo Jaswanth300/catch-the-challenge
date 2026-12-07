@@ -37,18 +37,35 @@ public final class SessionEngine {
     private final Map<ParadigmId, ParadigmResult> completedResults = new LinkedHashMap<>();
     private ScoreCard lastScoreCard;
 
-    public synchronized Map<String, Object> getCatalog(AuthManager auth, AuthManager.AuthSession session) {
+    private static final List<Map<String, Object>> CACHED_CATALOG = buildStaticCatalog();
+
+    private static List<Map<String, Object>> buildStaticCatalog() {
         List<Map<String, Object>> items = new ArrayList<>();
         RandomGenerator rng = RandomGenerator.getDefault();
         for (ParadigmId id : ParadigmId.values()) {
-            Paradigm sample = ParadigmRegistry.create(id, 0.5, rng);
+            String instructions = id.label();
+            try {
+                Paradigm sample = ParadigmRegistry.create(id, 0.5, rng);
+                instructions = sample.instructions();
+            } catch (Throwable t) {
+                System.err.println("Catalog init warning for " + id + ": " + t.getMessage());
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", id.name());
             m.put("label", id.label());
             m.put("domain", id.domain().name());
             m.put("domainTitle", domainTitle(id.domain()));
-            m.put("instructions", sample.instructions());
-            m.put("unlocked", auth.isStageAllowed(session, id.name()));
+            m.put("instructions", instructions);
+            items.add(m);
+        }
+        return List.copyOf(items);
+    }
+
+    public synchronized Map<String, Object> getCatalog(AuthManager auth, AuthManager.AuthSession session) {
+        List<Map<String, Object>> items = new ArrayList<>(CACHED_CATALOG.size());
+        for (Map<String, Object> base : CACHED_CATALOG) {
+            Map<String, Object> m = new LinkedHashMap<>(base);
+            m.put("unlocked", auth.isStageAllowed(session, String.valueOf(base.get("id"))));
             items.add(m);
         }
         Map<String, Object> res = new LinkedHashMap<>();

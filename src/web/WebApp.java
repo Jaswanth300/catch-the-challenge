@@ -207,11 +207,16 @@ public final class WebApp {
 
         // --- Multi-User Isolated Game & Psychometrics Endpoints ---
         server.createContext("/api/catalog", exchange -> {
-            AuthManager.AuthSession s = auth.authenticate(extractToken(exchange));
-            SessionEngine engine = getEngine(sessions, exchange, dataDir);
-            Map<String, Object> cat = engine.getCatalog(auth, s);
-            cat.put("googleOAuthConfigured", auth.isGoogleOAuthConfigured());
-            sendJson(exchange, 200, cat);
+            try {
+                AuthManager.AuthSession s = auth.authenticate(extractToken(exchange));
+                SessionEngine engine = getEngine(sessions, exchange, dataDir);
+                Map<String, Object> cat = engine.getCatalog(auth, s);
+                cat.put("googleOAuthConfigured", auth.isGoogleOAuthConfigured());
+                sendJson(exchange, 200, cat);
+            } catch (Throwable t) {
+                t.printStackTrace();
+                sendJson(exchange, 500, Map.of("error", String.valueOf(t.getMessage())));
+            }
         });
 
         server.createContext("/api/start", exchange -> {
@@ -476,9 +481,14 @@ public final class WebApp {
     private static void sendBytes(HttpExchange exchange, int status, String contentType, byte[] bytes) throws IOException {
         applySecurityHeaders(exchange);
         exchange.getResponseHeaders().set("Content-Type", contentType);
-        exchange.sendResponseHeaders(status, bytes.length);
-        try (OutputStream os = exchange.getResponseBody()) {
-            os.write(bytes);
+        boolean isHead = "HEAD".equalsIgnoreCase(exchange.getRequestMethod());
+        exchange.sendResponseHeaders(status, isHead ? -1 : bytes.length);
+        if (!isHead) {
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        } else {
+            exchange.close();
         }
     }
 
