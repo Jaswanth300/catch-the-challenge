@@ -50,6 +50,7 @@ public final class AuthManager {
     private final Map<String, String> oauthStates = new ConcurrentHashMap<>();
     private final Set<String> trialUnlockedStages = ConcurrentHashMap.newKeySet();
     private final SecureRandom rng = new SecureRandom();
+    private final SupabaseClient supabase = new SupabaseClient();
 
     private volatile String googleClientId = "";
     private volatile String googleClientSecret = "";
@@ -79,6 +80,11 @@ public final class AuthManager {
                         users.put(parts[0].toLowerCase(Locale.ROOT),
                                 new UserRecord(parts[0], parts[1], "LOCAL", parts[2], parts[3], parts[4]));
                     }
+                }
+            }
+            if (supabase.isEnabled()) {
+                for (UserRecord cu : supabase.fetchAllUsers()) {
+                    users.put(cu.username().toLowerCase(Locale.ROOT), cu);
                 }
             }
             if (!users.containsKey("admin")) {
@@ -214,6 +220,8 @@ public final class AuthManager {
             rec = new UserRecord(cleanEmail, Role.PLAYER.name(), "GOOGLE", saltHex, "oauth2:" + toHex(salt), now);
             users.put(cleanEmail, rec);
             saveUsers();
+            final UserRecord cloudRec = rec;
+            Thread.startVirtualThread(() -> supabase.upsertUser(cloudRec));
             logAudit(cleanEmail, "GOOGLE_SIGNUP", "VerifiedOAuth=" + verifiedOAuth + " Name=" + sanitizeCsvField(displayName));
         } else {
             logAudit(cleanEmail, "GOOGLE_LOGIN", "VerifiedOAuth=" + verifiedOAuth);
@@ -328,7 +336,12 @@ public final class AuthManager {
             userList.add(m);
         }
 
-        List<List<String>> sessionsRows = readCsvRows(dataDir.resolve("sessions.csv"), 50);
+        List<List<String>> sessionsRows = supabase.isEnabled()
+                ? supabase.fetchRecentSessions(50)
+                : readCsvRows(dataDir.resolve("sessions.csv"), 50);
+        if (sessionsRows.isEmpty()) {
+            sessionsRows = readCsvRows(dataDir.resolve("sessions.csv"), 50);
+        }
         List<String> auditLines = readTailLines(auditFile, 50);
 
         Map<String, Object> security = new LinkedHashMap<>();
@@ -337,6 +350,7 @@ public final class AuthManager {
         security.put("cspEnabled", true);
         security.put("googleOAuthConfigured", isGoogleOAuthConfigured());
         security.put("googleClientId", googleClientId);
+        security.put("databaseMode", supabase.isEnabled() ? "Supabase PostgreSQL (Cloud) + CSV" : "Local CSV / JDBC");
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("ok", true);
@@ -373,6 +387,7 @@ public final class AuthManager {
         UserRecord rec = new UserRecord(username, role.name(), provider, saltHex, hashHex, now);
         users.put(username.toLowerCase(Locale.ROOT), rec);
         saveUsers();
+        Thread.startVirtualThread(() -> supabase.upsertUser(rec));
     }
 
     private void saveUsers() {
@@ -406,6 +421,7 @@ public final class AuthManager {
             Files.writeString(auditFile, line, StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException ignored) {}
+        supabase.logAudit(actor, action, detail);
     }
 
     private static boolean verifyPassword(String password, String saltHex, String storedHash) {

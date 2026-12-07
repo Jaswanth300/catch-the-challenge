@@ -15,6 +15,7 @@ import java.util.random.RandomGenerator;
 public final class SessionEngine {
 
     private final Path dataDir;
+    private final SupabaseClient supabase = new SupabaseClient();
 
     public SessionEngine(Path dataDir) {
         this.dataDir = dataDir;
@@ -209,8 +210,10 @@ public final class SessionEngine {
         this.lastScoreCard = card;
 
         try {
+            SessionSummary summary = card.toSessionSummary(batteryStartNanos, endNanos);
             SessionDao dao = DaoFactory.createCompositeDao(dataDir);
-            dao.saveSession(card.toSessionSummary(batteryStartNanos, endNanos));
+            dao.saveSession(summary);
+            supabase.saveSessionAndTrials(summary);
         } catch (Exception e) {
             System.err.println("Session persistence notice: " + e.getMessage());
         }

@@ -945,7 +945,8 @@
     renderStageGrid();
 
     try {
-      if (!localStorage.getItem('ctc_guide_seen')) openGuide();
+      const sp = new URLSearchParams(window.location.search);
+      if (!localStorage.getItem('ctc_guide_seen') && !sp.has('noguide') && !sp.has('auth_error')) openGuide();
     } catch (_) { openGuide(); }
   }
 
@@ -1029,7 +1030,8 @@
       <span class="pill-badge">🔐 ${escapeHtml(sec.hashAlgorithm || 'PBKDF2')}</span>
       <span class="pill-badge">🛡️ Rate Limit: ${escapeHtml(sec.rateLimit || '5 / 60s')}</span>
       <span class="pill-badge">🧱 CSP + CSRF Origin Guard: Active</span>
-      <span class="pill-badge">🌐 Google OAuth 2.0: ${sec.googleOAuthConfigured ? 'Configured' : 'Local Quick-Connect'}</span>
+      <span class="pill-badge">🗄️ DB: ${escapeHtml(sec.databaseMode || 'Local CSV')}</span>
+      <span class="pill-badge">🌐 Google OAuth 2.0: ${sec.googleOAuthConfigured ? 'Configured' : 'Not Configured'}</span>
     `;
     document.getElementById('oauthClientId').value = sec.googleClientId || '';
     const hintEl = document.getElementById('oauthRedirectHint');
