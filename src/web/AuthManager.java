@@ -390,13 +390,13 @@ public final class AuthManager {
 
         if (!isGuest) {
             for (List<String> row : allRows) {
-                if (row.size() < 8 || "SessionId".equalsIgnoreCase(row.get(0))) continue;
-                String cand = row.get(2).trim();
-                if (!cand.equalsIgnoreCase(uname)) continue;
+                ParsedSession ps = parseSessionRow(row);
+                if (ps == null) continue;
+                if (!ps.candidateName().equalsIgnoreCase(uname)) continue;
 
-                double cq = parseDoubleSafe(row.get(5));
-                int pct = (int) Math.round(parseDoubleSafe(row.get(6)));
-                String paradigmsRaw = row.get(7).trim();
+                double cq = ps.compositeCQ();
+                int pct = ps.percentile();
+                String paradigmsRaw = ps.paradigms();
 
                 if (history.isEmpty()) latestCQ = cq;
                 if (cq > bestCQ) bestCQ = cq;
@@ -411,11 +411,11 @@ public final class AuthManager {
 
                 if (history.size() < 20) {
                     Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("sessionId", row.get(0));
-                    item.put("timestamp", row.get(1));
+                    item.put("sessionId", ps.sessionId());
+                    item.put("timestamp", ps.timestamp());
                     item.put("compositeCQ", Math.round(cq * 100.0) / 100.0);
                     item.put("percentile", pct);
-                    item.put("paradigms", paradigmsRaw.replace(";", ", "));
+                    item.put("paradigms", paradigmsRaw.isEmpty() ? "3D Cognitive Session" : paradigmsRaw.replace(";", ", "));
                     history.add(item);
                 }
             }
@@ -503,18 +503,19 @@ public final class AuthManager {
         Map<String, PlayerAgg> byPlayer = new LinkedHashMap<>();
 
         for (List<String> row : allRows) {
-            if (row.size() < 8 || "SessionId".equalsIgnoreCase(row.get(0))) continue;
-            String name = row.get(2).trim();
+            ParsedSession ps = parseSessionRow(row);
+            if (ps == null) continue;
+            String name = ps.candidateName();
             if (name.isEmpty()
                     || "Guest".equalsIgnoreCase(name)
                     || "Player".equalsIgnoreCase(name)
                     || "Assessment Candidate".equalsIgnoreCase(name)) {
                 continue;
             }
-            double cq = parseDoubleSafe(row.get(5));
-            int pct = (int) Math.round(parseDoubleSafe(row.get(6)));
-            String ts = row.get(1).trim();
-            String stages = row.get(7).trim().replace(";", ", ");
+            double cq = ps.compositeCQ();
+            int pct = ps.percentile();
+            String ts = ps.timestamp();
+            String stages = ps.paradigms().replace(";", ", ");
 
             String key = name.toLowerCase(Locale.ROOT);
             PlayerAgg prev = byPlayer.get(key);
@@ -557,6 +558,36 @@ public final class AuthManager {
         out.put("totalPlayers", sorted.size());
         out.put("leaders", leaders);
         return out;
+    }
+
+    private record ParsedSession(String sessionId, String timestamp, String candidateName, double compositeCQ, int percentile, String paradigms) {}
+
+    private static ParsedSession parseSessionRow(List<String> row) {
+        if (row == null || row.isEmpty()) return null;
+        String c0 = row.get(0).trim();
+        if ("SessionId".equalsIgnoreCase(c0) || "Timestamp".equalsIgnoreCase(c0)) return null;
+        if (row.size() >= 8) {
+            return new ParsedSession(
+                    c0,
+                    row.get(1).trim(),
+                    row.get(2).trim(),
+                    parseDoubleSafe(row.get(5)),
+                    (int) Math.round(parseDoubleSafe(row.get(6))),
+                    row.get(7).trim()
+            );
+        }
+        if (row.size() >= 6) {
+            String ts = c0.length() > 19 ? c0.substring(0, 19).replace('T', ' ') : c0;
+            return new ParsedSession(
+                    ts,
+                    ts,
+                    row.get(1).trim(),
+                    parseDoubleSafe(row.get(3)),
+                    (int) Math.round(parseDoubleSafe(row.get(4))),
+                    ""
+            );
+        }
+        return null;
     }
 
     private static double parseDoubleSafe(String s) {
