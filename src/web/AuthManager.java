@@ -488,6 +488,77 @@ public final class AuthManager {
         return res;
     }
 
+    /**
+     * Aggregates session telemetry into a ranked global leaderboard.
+     */
+    public synchronized Map<String, Object> getLeaderboardData() {
+        List<List<String>> allRows = supabase.isEnabled()
+                ? supabase.fetchRecentSessions(250)
+                : readCsvRows(dataDir.resolve("sessions.csv"), 250);
+        if (allRows.isEmpty()) {
+            allRows = readCsvRows(dataDir.resolve("sessions.csv"), 250);
+        }
+
+        record PlayerAgg(String name, double bestCQ, double sumCQ, int bestPct, int count, String lastTs, String lastStages) {}
+        Map<String, PlayerAgg> byPlayer = new LinkedHashMap<>();
+
+        for (List<String> row : allRows) {
+            if (row.size() < 8 || "SessionId".equalsIgnoreCase(row.get(0))) continue;
+            String name = row.get(2).trim();
+            if (name.isEmpty()
+                    || "Guest".equalsIgnoreCase(name)
+                    || "Player".equalsIgnoreCase(name)
+                    || "Assessment Candidate".equalsIgnoreCase(name)) {
+                continue;
+            }
+            double cq = parseDoubleSafe(row.get(5));
+            int pct = (int) Math.round(parseDoubleSafe(row.get(6)));
+            String ts = row.get(1).trim();
+            String stages = row.get(7).trim().replace(";", ", ");
+
+            String key = name.toLowerCase(Locale.ROOT);
+            PlayerAgg prev = byPlayer.get(key);
+            if (prev == null) {
+                byPlayer.put(key, new PlayerAgg(name, cq, cq, pct, 1, ts, stages));
+            } else {
+                byPlayer.put(key, new PlayerAgg(
+                        prev.name(),
+                        Math.max(prev.bestCQ(), cq),
+                        prev.sumCQ() + cq,
+                        Math.max(prev.bestPct(), pct),
+                        prev.count() + 1,
+                        ts.compareTo(prev.lastTs()) > 0 ? ts : prev.lastTs(),
+                        ts.compareTo(prev.lastTs()) > 0 ? stages : prev.lastStages()
+                ));
+            }
+        }
+
+        List<PlayerAgg> sorted = new ArrayList<>(byPlayer.values());
+        sorted.sort((a, b) -> Double.compare(b.bestCQ(), a.bestCQ()));
+
+        List<Map<String, Object>> leaders = new ArrayList<>();
+        int rank = 1;
+        for (PlayerAgg p : sorted) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("rank", rank++);
+            m.put("name", p.name());
+            m.put("bestCQ", Math.round(p.bestCQ() * 100.0) / 100.0);
+            m.put("avgCQ", Math.round((p.sumCQ() / p.count()) * 100.0) / 100.0);
+            m.put("bestPercentile", p.bestPct());
+            m.put("sessionsCount", p.count());
+            m.put("lastPlayed", p.lastTs());
+            m.put("lastStages", p.lastStages());
+            leaders.add(m);
+            if (leaders.size() >= 25) break;
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("totalPlayers", sorted.size());
+        out.put("leaders", leaders);
+        return out;
+    }
+
     private static double parseDoubleSafe(String s) {
         try { return Double.parseDouble(s.trim()); }
         catch (Exception e) { return 0.0; }

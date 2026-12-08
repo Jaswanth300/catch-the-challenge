@@ -563,6 +563,7 @@
       <button id="btnScaleFull" class="mode-btn" onclick="setScale(1.0)">Full</button>
     </div>
     <button class="btn btn-ghost" onclick="openGuide()">? Guide</button>
+    <button id="btnLeaderboard" class="btn btn-ghost" onclick="openLeaderboard()">🏆 Leaderboard</button>
     <button id="btnMySessions" class="btn btn-ghost" onclick="openMySessions()">My Sessions</button>
     <button id="btnAdminConsole" class="btn btn-admin hidden" onclick="openAdminConsole()">Admin Console</button>
     <button id="btnAuth" class="btn btn-ghost" onclick="openAuthModal('LOGIN')">Sign In</button>
@@ -669,6 +670,27 @@
       </div>
     </div>
     <div id="resMetrics" class="metrics-list"></div>
+  </section>
+
+  <!-- GLOBAL LEADERBOARD -->
+  <section id="viewLeaderboard" class="stage-shell hidden">
+    <div class="stage-meta">
+      <div>
+        <h2 style="font-size:26px; font-weight:900;">🏆 Global Cognitive Leaderboard</h2>
+        <div style="font-size:14px; color:var(--ink-muted); font-weight:600;">Top performers ranked by Composite Cognitive Quotient (CQ) &amp; Percentile.</div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startAdaptiveChallenge()">⚡ Play Adaptive Challenge</button>
+        <button class="btn btn-ghost" onclick="showHome()">Back to Stages</button>
+      </div>
+    </div>
+
+    <div id="podiumGrid" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom:22px;"></div>
+
+    <div class="admin-section">
+      <h3>Full Player Rankings</h3>
+      <div class="table-wrap"><table id="leaderboardTable" class="data-table"></table></div>
+    </div>
   </section>
 
   <!-- PLAYER SESSIONS & ADAPTIVE PROGRESS -->
@@ -936,7 +958,7 @@
 
   function switchView(id) {
     clearTimers();
-    ['viewHome', 'viewIntro', 'viewTrial', 'viewResults', 'viewHistory', 'viewAdmin'].forEach(v => {
+    ['viewHome', 'viewIntro', 'viewTrial', 'viewResults', 'viewLeaderboard', 'viewHistory', 'viewAdmin'].forEach(v => {
       document.getElementById(v).classList.toggle('hidden', v !== id);
     });
   }
@@ -1166,6 +1188,48 @@
       sp.textContent = m ? `${m.num} · ${pid.replace(/_/g, ' ')}` : pid;
       pills.appendChild(sp);
     });
+  }
+
+  async function openLeaderboard() {
+    const data = await api('/api/leaderboard');
+    if (!data.ok) return;
+    switchView('viewLeaderboard');
+
+    const leaders = data.leaders || [];
+    const podium = document.getElementById('podiumGrid');
+    podium.innerHTML = '';
+    const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place'];
+    leaders.slice(0, 3).forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = 'kpi-card';
+      card.style.background = idx === 0
+        ? 'linear-gradient(135deg, rgba(250,204,21,0.18), rgba(245,158,11,0.08))'
+        : 'rgba(255,255,255,0.88)';
+      card.innerHTML = `
+        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase;">${medals[idx]}</div>
+        <div style="font-size:18px; font-weight:900; margin:6px 0 4px;">${escapeHtml(p.name)}</div>
+        <div class="kpi-val" style="font-size:28px;">${Number(p.bestCQ).toFixed(1)} CQ</div>
+        <div class="kpi-lbl">${p.bestPercentile}th Percentile · ${p.sessionsCount} session${p.sessionsCount === 1 ? '' : 's'}</div>
+      `;
+      podium.appendChild(card);
+    });
+    if (leaders.length === 0) {
+      podium.innerHTML = '<div class="kpi-card"><div class="kpi-lbl">No ranked players yet. Sign in and complete a challenge!</div></div>';
+    }
+
+    const rows = leaders.map(p => [
+      `#${p.rank}`,
+      p.name,
+      Number(p.bestCQ).toFixed(2),
+      Number(p.avgCQ).toFixed(2),
+      `${p.bestPercentile}th`,
+      p.sessionsCount,
+      p.lastPlayed
+    ]);
+    if (rows.length === 0) {
+      rows.push(['—', 'No ranked sessions yet', '—', '—', '—', '0', '—']);
+    }
+    renderTable('leaderboardTable', ['Rank', 'Player', 'Best CQ', 'Avg CQ', 'Top Percentile', 'Sessions', 'Last Played'], rows);
   }
 
   async function openMySessions() {

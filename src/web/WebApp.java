@@ -257,6 +257,9 @@ public final class WebApp {
             sendJson(exchange, 200, auth.getPlayerSessionInsights(s));
         });
 
+        server.createContext("/api/leaderboard", exchange ->
+                sendJson(exchange, 200, auth.getLeaderboardData()));
+
         // --- Admin Database, Security & OAuth Endpoints ---
         server.createContext("/api/admin/overview", exchange -> {
             AuthManager.AuthSession s = auth.authenticate(extractToken(exchange));
