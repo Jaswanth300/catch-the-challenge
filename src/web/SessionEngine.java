@@ -65,17 +65,28 @@ public final class SessionEngine {
     }
 
     public synchronized Map<String, Object> getCatalog(AuthManager auth, AuthManager.AuthSession session) {
+        Map<String, Object> insights = auth.getPlayerSessionInsights(session);
+        @SuppressWarnings("unchecked")
+        List<String> recList = (List<String>) insights.getOrDefault("recommendedIds", List.of());
+        Set<String> recSet = new HashSet<>(recList);
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> playedCounts = (Map<String, Integer>) insights.getOrDefault("playedCounts", Map.of());
+
         List<Map<String, Object>> baseList = getStaticCatalog();
         List<Map<String, Object>> items = new ArrayList<>(baseList.size());
         for (Map<String, Object> base : baseList) {
             Map<String, Object> m = new LinkedHashMap<>(base);
-            m.put("unlocked", auth.isStageAllowed(session, String.valueOf(base.get("id"))));
+            String id = String.valueOf(base.get("id"));
+            m.put("unlocked", auth.isStageAllowed(session, id));
+            m.put("recommended", recSet.contains(id));
+            m.put("playCount", playedCounts.getOrDefault(id, 0));
             items.add(m);
         }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("username", session.username());
         res.put("role", session.role().name());
         res.put("paradigms", items);
+        res.put("playerInsights", insights);
         return res;
     }
 
@@ -92,7 +103,34 @@ public final class SessionEngine {
         this.queueIndex = 0;
         this.batteryStartNanos = System.nanoTime();
 
-        if ("BATTERY".equalsIgnoreCase(mode)) {
+        if ("ADAPTIVE".equalsIgnoreCase(mode)) {
+            Map<String, Object> insights = auth.getPlayerSessionInsights(session);
+            Object recScaleObj = insights.get("recommendedScale");
+            if (recScaleObj instanceof Number n) {
+                this.currentScale = n.doubleValue();
+            }
+            @SuppressWarnings("unchecked")
+            List<String> recIds = (List<String>) insights.getOrDefault("recommendedIds", List.of());
+            for (String pid : recIds) {
+                try {
+                    ParadigmId id = ParadigmId.valueOf(pid);
+                    if (auth.isStageAllowed(session, id.name())) {
+                        this.queue.add(id);
+                    }
+                } catch (IllegalArgumentException ignored) {}
+            }
+            if (this.queue.isEmpty()) {
+                for (ParadigmId id : ParadigmId.values()) {
+                    if (auth.isStageAllowed(session, id.name())) {
+                        this.queue.add(id);
+                        if (this.queue.size() >= 3) break;
+                    }
+                }
+            }
+            if (this.queue.isEmpty()) {
+                return Map.of("status", "LOCKED", "error", "No trial stages are currently enabled.");
+            }
+        } else if ("BATTERY".equalsIgnoreCase(mode)) {
             for (ParadigmId id : ParadigmId.values()) {
                 if (auth.isStageAllowed(session, id.name())) {
                     this.queue.add(id);

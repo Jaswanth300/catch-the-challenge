@@ -252,6 +252,11 @@ public final class WebApp {
         server.createContext("/api/results", exchange ->
                 sendJson(exchange, 200, getEngine(sessions, exchange, dataDir).getLastResults()));
 
+        server.createContext("/api/my-history", exchange -> {
+            AuthManager.AuthSession s = auth.authenticate(extractToken(exchange));
+            sendJson(exchange, 200, auth.getPlayerSessionInsights(s));
+        });
+
         // --- Admin Database, Security & OAuth Endpoints ---
         server.createContext("/api/admin/overview", exchange -> {
             AuthManager.AuthSession s = auth.authenticate(extractToken(exchange));

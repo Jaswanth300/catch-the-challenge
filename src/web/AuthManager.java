@@ -1,5 +1,8 @@
 package web;
 
+import core.Domain;
+import core.ParadigmId;
+
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.io.IOException;
@@ -362,6 +365,132 @@ public final class AuthManager {
         out.put("auditLogs", auditLines);
         out.put("security", security);
         return out;
+    }
+
+    /**
+     * Builds player-specific session history and an adaptive stage challenge
+     * based on past Composite CQ, percentile, and stage coverage.
+     */
+    public synchronized Map<String, Object> getPlayerSessionInsights(AuthSession actor) {
+        boolean isGuest = actor == null || actor.role() == Role.GUEST;
+        String uname = actor == null ? "Guest" : actor.username();
+
+        List<List<String>> allRows = supabase.isEnabled()
+                ? supabase.fetchRecentSessions(100)
+                : readCsvRows(dataDir.resolve("sessions.csv"), 100);
+        if (allRows.isEmpty()) {
+            allRows = readCsvRows(dataDir.resolve("sessions.csv"), 100);
+        }
+
+        List<Map<String, Object>> history = new ArrayList<>();
+        Map<String, Integer> playedCounts = new HashMap<>();
+        double sumCQ = 0.0;
+        double bestCQ = 0.0;
+        double latestCQ = 0.0;
+
+        if (!isGuest) {
+            for (List<String> row : allRows) {
+                if (row.size() < 8 || "SessionId".equalsIgnoreCase(row.get(0))) continue;
+                String cand = row.get(2).trim();
+                if (!cand.equalsIgnoreCase(uname)) continue;
+
+                double cq = parseDoubleSafe(row.get(5));
+                int pct = (int) Math.round(parseDoubleSafe(row.get(6)));
+                String paradigmsRaw = row.get(7).trim();
+
+                if (history.isEmpty()) latestCQ = cq;
+                if (cq > bestCQ) bestCQ = cq;
+                sumCQ += cq;
+
+                for (String pid : paradigmsRaw.split(";")) {
+                    String cleanPid = pid.trim();
+                    if (!cleanPid.isEmpty()) {
+                        playedCounts.merge(cleanPid, 1, Integer::sum);
+                    }
+                }
+
+                if (history.size() < 20) {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("sessionId", row.get(0));
+                    item.put("timestamp", row.get(1));
+                    item.put("compositeCQ", Math.round(cq * 100.0) / 100.0);
+                    item.put("percentile", pct);
+                    item.put("paradigms", paradigmsRaw.replace(";", ", "));
+                    history.add(item);
+                }
+            }
+        }
+
+        int count = history.size();
+        double avgCQ = count > 0 ? (sumCQ / count) : 0.0;
+
+        // Pick 3 adaptive stages: prioritize unplayed / least-played allowed stages across WM, EF, VR
+        List<ParadigmId> allowed = new ArrayList<>();
+        for (ParadigmId id : ParadigmId.values()) {
+            if (isStageAllowed(actor, id.name())) allowed.add(id);
+        }
+        allowed.sort(Comparator.comparingInt(id -> playedCounts.getOrDefault(id.name(), 0)));
+
+        List<String> recommendedIds = new ArrayList<>();
+        for (Domain d : Domain.values()) {
+            for (ParadigmId id : allowed) {
+                if (id.domain() == d && !recommendedIds.contains(id.name())) {
+                    recommendedIds.add(id.name());
+                    break;
+                }
+            }
+        }
+        for (ParadigmId id : allowed) {
+            if (recommendedIds.size() >= 3) break;
+            if (!recommendedIds.contains(id.name())) recommendedIds.add(id.name());
+        }
+
+        double recommendedScale;
+        String challengeTitle;
+        String challengeReason;
+        if (count == 0) {
+            recommendedScale = 0.5;
+            challengeTitle = "Starter Cognitive Baseline";
+            challengeReason = isGuest
+                    ? "Sign in to save your sessions and unlock personalized adaptive challenges."
+                    : "Complete your first 3-stage baseline across Memory, Logic & Verbal to calibrate your adaptive challenges.";
+        } else if (avgCQ < 45.0) {
+            recommendedScale = 0.45;
+            challengeTitle = "Confidence & Focus Builder";
+            challengeReason = String.format(Locale.US,
+                    "Based on your avg CQ (%.1f across %d sessions), this challenge targets fresh stages at a steady pace.", avgCQ, count);
+        } else if (avgCQ < 70.0) {
+            recommendedScale = 0.65;
+            challengeTitle = "Adaptive Cross-Domain Boost";
+            challengeReason = String.format(Locale.US,
+                    "Your avg CQ is %.1f (%d sessions) — reordered to fresh stages at intermediate speed.", avgCQ, count);
+        } else {
+            recommendedScale = 0.85;
+            challengeTitle = "Mastery High-Speed Sprint";
+            challengeReason = String.format(Locale.US,
+                    "Strong avg CQ (%.1f across %d sessions)! High-intensity adaptive stages selected to push your peak.", avgCQ, count);
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", true);
+        res.put("isGuest", isGuest);
+        res.put("username", uname);
+        res.put("sessionsCount", count);
+        res.put("bestCQ", Math.round(bestCQ * 100.0) / 100.0);
+        res.put("latestCQ", Math.round(latestCQ * 100.0) / 100.0);
+        res.put("avgCQ", Math.round(avgCQ * 100.0) / 100.0);
+        res.put("recommendedIds", recommendedIds);
+        res.put("recommendedScale", recommendedScale);
+        res.put("challengeTitle", challengeTitle);
+        res.put("challengeReason", challengeReason);
+        res.put("playedCounts", playedCounts);
+        res.put("history", history);
+        return res;
+    }
+
+    private static double parseDoubleSafe(String s) {
+        try { return Double.parseDouble(s.trim()); }
+        catch (Exception e) { return 0.0; }
     }
 
     public synchronized Map<String, Object> clearTelemetryLogs(AuthSession actor) {

@@ -563,6 +563,7 @@
       <button id="btnScaleFull" class="mode-btn" onclick="setScale(1.0)">Full</button>
     </div>
     <button class="btn btn-ghost" onclick="openGuide()">? Guide</button>
+    <button id="btnMySessions" class="btn btn-ghost" onclick="openMySessions()">My Sessions</button>
     <button id="btnAdminConsole" class="btn btn-admin hidden" onclick="openAdminConsole()">Admin Console</button>
     <button id="btnAuth" class="btn btn-ghost" onclick="openAuthModal('LOGIN')">Sign In</button>
     <button id="btnLogout" class="btn btn-ghost hidden" onclick="doLogout()">Logout</button>
@@ -585,6 +586,19 @@
         <button class="btn btn-primary" style="padding:15px 28px; font-size:16px;" onclick="startBattery()">
           Start Trial / Battery →
         </button>
+      </div>
+    </div>
+
+    <div id="adaptiveBanner" class="admin-section" style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:22px; background:linear-gradient(135deg, rgba(37,99,235,0.08), rgba(6,182,212,0.08)); border:1px solid rgba(37,99,235,0.22);">
+      <div style="flex:1; min-width:260px;">
+        <span class="stage-num tag-WM" style="display:inline-block; margin-bottom:6px;">ADAPTIVE CHALLENGE</span>
+        <h3 id="adaptiveBannerTitle" style="margin:0 0 4px; font-size:19px;">Starter Cognitive Baseline</h3>
+        <p id="adaptiveBannerReason" style="margin:0; font-size:13.5px; color:var(--ink-secondary);"></p>
+        <div id="adaptiveBannerPills" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="openMySessions()">My Progress</button>
+        <button class="btn btn-primary" onclick="startAdaptiveChallenge()">⚡ Start Adaptive Challenge</button>
       </div>
     </div>
 
@@ -655,6 +669,38 @@
       </div>
     </div>
     <div id="resMetrics" class="metrics-list"></div>
+  </section>
+
+  <!-- PLAYER SESSIONS & ADAPTIVE PROGRESS -->
+  <section id="viewHistory" class="stage-shell hidden">
+    <div class="stage-meta">
+      <div>
+        <h2 style="font-size:26px; font-weight:900;">My Sessions &amp; Adaptive Challenges</h2>
+        <div id="histSubtitle" style="font-size:14px; color:var(--ink-muted); font-weight:600;">Personalized difficulty &amp; stage recommendations calibrated from your past runs.</div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startAdaptiveChallenge()">⚡ Start Adaptive Challenge</button>
+        <button class="btn btn-ghost" onclick="showHome()">Back to Stages</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div id="histSessions" class="kpi-val">0</div><div class="kpi-lbl">Sessions Completed</div></div>
+      <div class="kpi-card"><div id="histBestCQ" class="kpi-val">0.0</div><div class="kpi-lbl">Best Composite CQ</div></div>
+      <div class="kpi-card"><div id="histLatestCQ" class="kpi-val">0.0</div><div class="kpi-lbl">Latest CQ</div></div>
+      <div class="kpi-card"><div id="histScale" class="kpi-val">0.50x</div><div class="kpi-lbl">Adaptive Speed</div></div>
+    </div>
+
+    <div class="admin-section" style="margin-bottom:20px; background:linear-gradient(135deg, rgba(37,99,235,0.06), rgba(6,182,212,0.06));">
+      <h3 id="histChallengeTitle">Adaptive Challenge</h3>
+      <p id="histChallengeReason" style="margin:6px 0 12px; color:var(--ink-secondary); font-size:14px;"></p>
+      <div id="histChallengePills" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="admin-section">
+      <h3>Past Sessions History</h3>
+      <div class="table-wrap"><table id="histTable" class="data-table"></table></div>
+    </div>
   </section>
 
   <!-- ADMIN CONSOLE -->
@@ -890,7 +936,7 @@
 
   function switchView(id) {
     clearTimers();
-    ['viewHome', 'viewIntro', 'viewTrial', 'viewResults', 'viewAdmin'].forEach(v => {
+    ['viewHome', 'viewIntro', 'viewTrial', 'viewResults', 'viewHistory', 'viewAdmin'].forEach(v => {
       document.getElementById(v).classList.toggle('hidden', v !== id);
     });
   }
@@ -919,6 +965,7 @@
     currentUser = data.username || 'Guest';
     googleOAuthConfigured = !!data.googleOAuthConfigured;
     catalogCache = data.paradigms || [];
+    renderAdaptiveBanner(data.playerInsights || null);
 
     const unlockedCount = catalogCache.filter(p => p.unlocked).length;
     const isGuest = currentRole === 'GUEST';
@@ -970,10 +1017,14 @@
 
       const card = document.createElement('div');
       card.className = 'stage-card-3d' + (p.unlocked ? '' : ' locked');
+      const recPill = p.recommended ? `<span class="pill-badge" style="background:rgba(37,99,235,0.12); color:var(--accent); font-size:11px; padding:3px 8px;">★ Recommended</span>` : '';
       card.innerHTML = `
         <div>
           <div class="stage-head">
-            <span class="stage-num tag-${p.domain}">${m.num}</span>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="stage-num tag-${p.domain}">${m.num}</span>
+              ${recPill}
+            </div>
             <div class="stage-3d-icon" style="background:${m.bg}">${p.unlocked ? m.icon : '🔒'}</div>
           </div>
           <h3 style="margin-top:16px;">${p.label}</h3>
@@ -1099,6 +1150,61 @@
 
   function exportCsv(file) {
     window.open(`/api/admin/export?file=${encodeURIComponent(file)}&token=${encodeURIComponent(authToken)}`, '_blank');
+  }
+
+  function renderAdaptiveBanner(insights) {
+    if (!insights) return;
+    document.getElementById('adaptiveBannerTitle').textContent = insights.challengeTitle || 'Adaptive Challenge';
+    document.getElementById('adaptiveBannerReason').textContent = insights.challengeReason || '';
+    const pills = document.getElementById('adaptiveBannerPills');
+    pills.innerHTML = '';
+    (insights.recommendedIds || []).forEach(pid => {
+      const m = STAGE_META[pid];
+      const sp = document.createElement('span');
+      sp.className = 'pill-badge';
+      sp.style.fontSize = '12px';
+      sp.textContent = m ? `${m.num} · ${pid.replace(/_/g, ' ')}` : pid;
+      pills.appendChild(sp);
+    });
+  }
+
+  async function openMySessions() {
+    const data = await api('/api/my-history');
+    if (!data.ok) return;
+    switchView('viewHistory');
+
+    document.getElementById('histSessions').textContent = data.sessionsCount || 0;
+    document.getElementById('histBestCQ').textContent = (data.bestCQ || 0).toFixed(1);
+    document.getElementById('histLatestCQ').textContent = (data.latestCQ || 0).toFixed(1);
+    document.getElementById('histScale').textContent = `${(data.recommendedScale || 0.5).toFixed(2)}x`;
+    document.getElementById('histChallengeTitle').textContent = data.challengeTitle || 'Adaptive Challenge';
+    document.getElementById('histChallengeReason').textContent = data.challengeReason || '';
+
+    const pills = document.getElementById('histChallengePills');
+    pills.innerHTML = '';
+    (data.recommendedIds || []).forEach(pid => {
+      const m = STAGE_META[pid];
+      const sp = document.createElement('span');
+      sp.className = 'pill-badge';
+      sp.textContent = m ? `${m.num} · ${pid.replace(/_/g, ' ')}` : pid;
+      pills.appendChild(sp);
+    });
+
+    const rows = (data.history || []).map(h => [
+      h.timestamp,
+      h.compositeCQ,
+      `${h.percentile}th`,
+      h.paradigms
+    ]);
+    if (rows.length === 0) {
+      rows.push(['—', '—', '—', data.isGuest ? 'Sign in to track your personal session history.' : 'No completed sessions yet. Play your first challenge!']);
+    }
+    renderTable('histTable', ['Timestamp', 'Composite CQ', 'Percentile', 'Stages Completed'], rows);
+  }
+
+  async function startAdaptiveChallenge() {
+    const res = await api('/api/start', { mode: 'ADAPTIVE', scale: selectedScale });
+    handleState(res);
   }
 
   async function startSingle(paradigmId) {
